@@ -35,6 +35,8 @@ namespace Unity.Core.Editor.Tools
 
         private static string ManifestPath => Path.Combine(Application.dataPath, "..", "Packages", "manifest.json");
 
+        private bool IsBusy => _addRequest != null || _removeRequest != null || _batchRequest != null;
+
         private int _selectedTab = 0;
         private readonly string[] _tabTitles = new string[] { "📦 Packages", "🔌 Plugins" };
 
@@ -47,10 +49,14 @@ namespace Unity.Core.Editor.Tools
         // Cấu hình Git chung
         private string _gitOrgUrl = "https://github.com/thoxuong92/";
         private Vector2 _scrollPos;
-        private AddRequest _addRequest;
-        private RemoveRequest _removeRequest;
-        private Queue<string> _updateQueue = new Queue<string>();
-        private string _currentProcessingName = "";
+
+        // Không serialize các yêu cầu: khi Unity reload domain (sau mỗi lần cài package), field null
+        // kiểu Request sẽ bị dựng lại thành object rỗng và bị coi là "Remove failed: Unknown error".
+        [NonSerialized] private AddRequest _addRequest;
+        [NonSerialized] private RemoveRequest _removeRequest;
+        [NonSerialized] private AddAndRemoveRequest _batchRequest;
+        [NonSerialized] private int _batchCount;
+        [NonSerialized] private string _currentProcessingName = "";
 
         // Cài đặt Plugin Custom
         private string _customPluginName = "";
@@ -192,10 +198,9 @@ namespace Unity.Core.Editor.Tools
             EditorGUILayout.HelpBox("Quản lý, cài đặt và cập nhật các module package com.se7en.* từ registry UPM của SE7EN; plugins bên thứ 3 cài từ Git.", MessageType.Info);
 
             // Hiển thị trạng thái đang cập nhật nếu có
-            if (!string.IsNullOrEmpty(_currentProcessingName) || (_updateQueue != null && _updateQueue.Count > 0))
+            if (IsBusy && !string.IsNullOrEmpty(_currentProcessingName))
             {
-                int count = _updateQueue != null ? _updateQueue.Count : 0;
-                EditorGUILayout.HelpBox($"⏳ Đang cập nhật: {_currentProcessingName} (Còn {count} package trong hàng đợi)...", MessageType.Warning);
+                EditorGUILayout.HelpBox($"⏳ Đang xử lý: {_currentProcessingName}...", MessageType.Warning);
             }
 
             EditorGUILayout.Space(6);
@@ -255,7 +260,7 @@ namespace Unity.Core.Editor.Tools
             EditorGUILayout.Space(10);
             EditorGUILayout.BeginHorizontal();
             
-            EditorGUI.BeginDisabledGroup(_addRequest != null || (_updateQueue != null && _updateQueue.Count > 0));
+            EditorGUI.BeginDisabledGroup(IsBusy);
             if (GUILayout.Button("Install Selected", GUILayout.Height(35)))
             {
                 InstallSelectedPackages(_packages);
@@ -316,7 +321,7 @@ namespace Unity.Core.Editor.Tools
             EditorGUILayout.Space(8);
             EditorGUILayout.BeginHorizontal();
             
-            EditorGUI.BeginDisabledGroup(_addRequest != null || (_updateQueue != null && _updateQueue.Count > 0));
+            EditorGUI.BeginDisabledGroup(IsBusy);
             if (GUILayout.Button("Install Selected Plugins", GUILayout.Height(35)))
             {
                 InstallSelectedPackages(_plugins);
@@ -363,6 +368,8 @@ namespace Unity.Core.Editor.Tools
             }
             EditorGUILayout.EndVertical();
 
+            // Package Manager chỉ nhận một thao tác một lúc: khoá nút khi đang cài/gỡ.
+            EditorGUI.BeginDisabledGroup(IsBusy);
             if (pkg.IsInstalled)
             {
                 GUILayout.Label("✓ Installed", EditorStyles.boldLabel, GUILayout.Width(75));
@@ -387,6 +394,7 @@ namespace Unity.Core.Editor.Tools
                     InstallPackage(pkg, isPlugin);
                 }
             }
+            EditorGUI.EndDisabledGroup();
 
             EditorGUILayout.EndHorizontal();
             EditorGUILayout.EndVertical();
@@ -523,21 +531,18 @@ namespace Unity.Core.Editor.Tools
             bool isPlugin = list == _plugins;
             if (!PrepareSource(isPlugin)) return;
 
-            if (_updateQueue == null) _updateQueue = new Queue<string>();
-            _updateQueue.Clear();
-
+            var targets = new List<string>();
             foreach (var pkg in list)
             {
                 if (pkg != null && pkg.IsInstalled)
                 {
-                    _updateQueue.Enqueue(GetInstallTarget(pkg, isPlugin));
+                    targets.Add(GetInstallTarget(pkg, isPlugin));
                 }
             }
 
-            if (_updateQueue.Count > 0)
+            if (targets.Count > 0)
             {
-                Debug.Log($"[Unity Core Package Hub] 🔄 Bắt đầu cập nhật {_updateQueue.Count} packages đã cài đặt...");
-                ProcessNextInQueue();
+                StartBatch(targets, $"cập nhật {targets.Count} package");
             }
             else
             {
@@ -545,22 +550,15 @@ namespace Unity.Core.Editor.Tools
             }
         }
 
-        private void ProcessNextInQueue()
+        // Cài/cập nhật nhiều package trong MỘT yêu cầu. Hàng đợi từng Client.Add sẽ đứt sau lần
+        // reload domain đầu tiên, vì mỗi package cài xong là Unity biên dịch lại.
+        private void StartBatch(List<string> targets, string label)
         {
-            if (_updateQueue == null || _updateQueue.Count == 0)
-            {
-                _currentProcessingName = "";
-                RefreshInstalledStatus();
-                Repaint();
-                Debug.Log("[Unity Core Package Hub] ✅ Đã hoàn tất cập nhật tất cả package lên bản mới nhất!");
-                return;
-            }
+            _currentProcessingName = label;
+            _batchCount = targets.Count;
+            Debug.Log($"[Unity Core Package Hub] 🔄 Bắt đầu {label}: {string.Join(", ", targets)}");
+            _batchRequest = Client.AddAndRemove(targets.ToArray(), null);
 
-            string nextUrl = _updateQueue.Dequeue();
-            _currentProcessingName = nextUrl;
-            Debug.Log($"[Unity Core Package Hub] Đang cập nhật: {nextUrl}...");
-            _addRequest = Client.Add(nextUrl);
-            
             EditorApplication.update -= ProgressCallback;
             EditorApplication.update += ProgressCallback;
             Repaint();
@@ -596,17 +594,15 @@ namespace Unity.Core.Editor.Tools
             bool isPlugin = list == _plugins;
             if (!PrepareSource(isPlugin)) return;
 
-            // Client.Add chỉ chạy một yêu cầu một lúc: xếp hàng như Update All.
-            if (_updateQueue == null) _updateQueue = new Queue<string>();
-            _updateQueue.Clear();
+            var targets = new List<string>();
             foreach (var pkg in list)
             {
                 if (pkg != null && pkg.IsSelected && !pkg.IsInstalled)
                 {
-                    _updateQueue.Enqueue(GetInstallTarget(pkg, isPlugin));
+                    targets.Add(GetInstallTarget(pkg, isPlugin));
                 }
             }
-            if (_updateQueue.Count > 0) ProcessNextInQueue();
+            if (targets.Count > 0) StartBatch(targets, $"cài {targets.Count} package");
         }
 
         private void ProgressCallback()
@@ -629,19 +625,29 @@ namespace Unity.Core.Editor.Tools
                     }
 
                     _addRequest = null;
+                    _currentProcessingName = "";
+                    RefreshInstalledStatus();
+                    Repaint();
+                }
 
-                    // Nếu còn trong hàng đợi Update All, tiếp tục chạy package kế tiếp
-                    if (_updateQueue != null && _updateQueue.Count > 0)
+                if (_batchRequest != null && _batchRequest.IsCompleted)
+                {
+                    if (_batchRequest.Status == StatusCode.Success)
                     {
-                        ProcessNextInQueue();
-                        return;
+                        Debug.Log($"[Unity Core Package Hub] ✅ Đã xong {_currentProcessingName} ({_batchCount}).");
                     }
-                    else
+                    else if (_batchRequest.Status >= StatusCode.Failure)
                     {
-                        _currentProcessingName = "";
-                        RefreshInstalledStatus();
-                        Repaint();
+                        string errorMsg = (_batchRequest.Error != null && !string.IsNullOrEmpty(_batchRequest.Error.message))
+                            ? _batchRequest.Error.message
+                            : "Unknown error";
+                        Debug.LogError($"[Unity Core Package Hub] ❌ {_currentProcessingName} thất bại: {errorMsg}");
                     }
+
+                    _batchRequest = null;
+                    _currentProcessingName = "";
+                    RefreshInstalledStatus();
+                    Repaint();
                 }
 
                 if (_removeRequest != null && _removeRequest.IsCompleted)
@@ -666,7 +672,7 @@ namespace Unity.Core.Editor.Tools
                     Repaint();
                 }
 
-                if (_addRequest == null && _removeRequest == null && (_updateQueue == null || _updateQueue.Count == 0))
+                if (_addRequest == null && _removeRequest == null && _batchRequest == null)
                 {
                     EditorApplication.update -= ProgressCallback;
                 }
@@ -676,6 +682,7 @@ namespace Unity.Core.Editor.Tools
                 Debug.LogWarning($"[Unity Core Package Hub] Callback notice: {ex.Message}");
                 _addRequest = null;
                 _removeRequest = null;
+                _batchRequest = null;
                 _currentProcessingName = "";
                 EditorApplication.update -= ProgressCallback;
             }
