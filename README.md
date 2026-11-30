@@ -18,44 +18,70 @@ Framework nền tảng chuẩn hóa kiến trúc cho các dự án Unity (Mobile
 
 ## 🚀 Hướng Dẫn Cài Đặt
 
-### Cách 1: Cài đặt tự động qua Hub (Khuyên Dùng)
-1. Thêm gói `com.se7en.core` vào dự án trước.
-2. Trên thanh menu Unity Editor, chọn:  
-   **`Unity Core > Package Manager Hub`**
-3. Bấm **Install** vào các module dịch vụ bạn cần (Firebase, AppLovin, Adjust, AppsFlyer). Wizard sẽ tự động cấu hình và cập nhật file `Packages/manifest.json`.
+Các package `com.se7en.*` được phát hành lên **registry UPM riêng của SE7EN**: `https://upm.se7engames.com` (Verdaccio). Registry cần đăng nhập, cả khi đọc lẫn khi publish.
+
+### Bước 0: Đăng nhập registry (một lần cho mỗi máy)
+1. Lấy tài khoản từ người quản lý registry (registry không cho tự đăng ký).
+2. Đăng nhập bằng npm, token được lưu vào `%USERPROFILE%\.npmrc`:
+   ```powershell
+   npm login --registry https://upm.se7engames.com
+   ```
+3. Tạo file `%USERPROFILE%\.upmconfig.toml` (macOS/Linux: `~/.upmconfig.toml`) để Unity dùng token đó:
+   ```toml
+   [npmAuth."https://upm.se7engames.com"]
+   token = "<token trong .npmrc, sau _authToken=>"
+   alwaysAuth = true
+   ```
+   Trên Windows, lệnh sau tạo file từ token trong `.npmrc` mà không in token ra màn hình:
+   ```powershell
+   $tok = ((Get-Content "$env:USERPROFILE\.npmrc" | Where-Object { $_ -match 'upm\.se7engames\.com/:_authToken=' }) -split '_authToken=', 2)[1].Trim()
+   [IO.File]::WriteAllText("$env:USERPROFILE\.upmconfig.toml", "[npmAuth.`"https://upm.se7engames.com`"]`ntoken = `"$tok`"`nalwaysAuth = true`n", (New-Object Text.UTF8Encoding $false))
+   ```
+4. Khởi động lại Unity để nó đọc `.upmconfig.toml`. Token hết hạn sau 365 ngày: khi đó đăng nhập lại và làm lại bước 3.
+
+### Cách 1: Qua Package Manager Hub (Khuyên Dùng)
+1. Thêm `com.se7en.core` vào dự án theo Cách 2.
+2. Mở menu **`Unity Core > Package Manager Hub`**.
+3. Bấm **Install** ở module cần dùng. Hub tự thêm scoped registry vào `Packages/manifest.json` nếu chưa có, rồi cài bản mới nhất trên registry. **Reload** / **Update All** lấy bản mới nhất. Dòng dưới mỗi package hiện nguồn và version Unity đang dùng, ví dụ `Đang dùng: 1.0.4 · Registry https://upm.se7engames.com`.
+
+Hub cảnh báo khi không thấy token cho registry trong `.upmconfig.toml`. Ô **"Cài từ Git thay vì registry UPM (dự phòng)"** chuyển Hub sang cài từ GitHub (Cách 3).
 
 ### Cách 2: Thêm trực tiếp vào `Packages/manifest.json`
 ```json
 {
-  "dependencies": {
-    "com.se7en.core": "https://github.com/thoxuong92/com.se7en.core.git#v1.0.0",
-    "com.se7en.firebase": "https://github.com/thoxuong92/com.se7en.firebase.git#v1.0.0",
-    "com.se7en.applovin": "https://github.com/thoxuong92/com.se7en.applovin.git#v1.0.0",
-    "com.se7en.adjust": "https://github.com/thoxuong92/com.se7en.adjust.git#v1.0.0",
-    "com.se7en.appsflyer": "https://github.com/thoxuong92/com.se7en.appsflyer.git#v1.0.0"
-  }
-}
-```
-
-### Cách 3: Qua registry UPM của SE7EN
-Registry `https://upm.se7engames.com` cần đăng nhập. Tạo `%USERPROFILE%\.upmconfig.toml` với token của bạn:
-```toml
-[npmAuth."https://upm.se7engames.com"]
-token = "<token>"
-alwaysAuth = true
-```
-Rồi thêm vào `Packages/manifest.json`:
-```json
-{
   "scopedRegistries": [
-    { "name": "SE7EN", "url": "https://upm.se7engames.com", "scopes": ["com.se7en"] }
+    {
+      "name": "SE7EN",
+      "url": "https://upm.se7engames.com",
+      "scopes": ["com.se7en"]
+    }
   ],
   "dependencies": {
-    "com.se7en.core": "1.0.4"
+    "com.se7en.core": "1.0.4",
+    "com.se7en.firebase": "1.0.1",
+    "com.se7en.applovin": "1.0.2",
+    "com.se7en.adjust": "1.0.1",
+    "com.se7en.appsflyer": "1.0.3"
   }
 }
 ```
-Bản mới được publish tự động (GitHub Actions) mỗi khi `version` trong `package.json` đổi trên nhánh `main`.
+Chỉ khai scope `com.se7en`. Không khai `com.unity`: Unity sẽ tìm cả các package chính thức (TextMeshPro, URP…) trên registry này và báo lỗi.
+
+Sau khi sửa `manifest.json` bằng tay, Unity chỉ đọc lại khi cửa sổ Editor được focus.
+
+### Cách 3: Qua Git URL (dự phòng, không cần đăng nhập registry)
+```json
+{
+  "dependencies": {
+    "com.se7en.core": "https://github.com/thoxuong92/com.se7en.core.git",
+    "com.se7en.firebase": "https://github.com/thoxuong92/com.se7en.firebase.git",
+    "com.se7en.applovin": "https://github.com/thoxuong92/com.se7en.applovin.git",
+    "com.se7en.adjust": "https://github.com/thoxuong92/com.se7en.adjust.git",
+    "com.se7en.appsflyer": "https://github.com/thoxuong92/com.se7en.appsflyer.git"
+  }
+}
+```
+Cách này luôn lấy commit mới nhất của nhánh `main`, không cố định version. Repo chưa có tag nào.
 
 ---
 
@@ -421,6 +447,50 @@ public class GameSplashUI : MonoBehaviour
 - **AppLovin Settings Window**: Truy cập tại menu `Unity AppLovin > Settings` để cấu hình Ad Unit ID và mạng quảng cáo trung gian.
 - **Adjust Window**: Truy cập tại menu `Unity Adjust > Settings` để cấu hình App Token và môi trường (Sandbox / Production).
 - **AppsFlyer Window**: Truy cập tại menu `Unity AppsFlyer > Settings` để nhập Dev Key và App ID.
+
+---
+
+## 🚢 Phát Hành Phiên Bản Mới
+
+Áp dụng cho cả 5 repo `com.se7en.*`. Mỗi repo có workflow `.github/workflows/publish-upm.yml`.
+
+1. Sửa mã, rồi **tăng `version`** trong `package.json` (registry không cho ghi đè một version đã có).
+2. Ghi thay đổi vào `CHANGELOG.md`.
+3. Commit và push lên nhánh `main`.
+4. Workflow chạy khi `package.json` đổi trên `main`: nếu version chưa có trên registry thì `npm publish`, có rồi thì bỏ qua. Có thể chạy tay ở tab **Actions → Publish UPM → Run workflow**.
+5. Trong Unity: **Reload** / **Update All** ở Package Manager Hub, hoặc sửa version trong `manifest.json`.
+
+Commit nào không muốn kích hoạt workflow thì thêm `[skip ci]` vào message.
+
+**Secret `UPM_TOKEN`**: mỗi repo cần secret này (Settings → Secrets and variables → Actions), giá trị là token npm của registry trong `.npmrc`. Token hiện tại hết hạn khoảng **30/11/2027**: khi đó đăng nhập lại registry và cập nhật secret ở cả 5 repo.
+
+**Publish bằng tay** (khi cần):
+```powershell
+npm publish --registry https://upm.se7engames.com
+```
+Qua tên miền, Cloudflare chỉ nhận mỗi lần tải lên tối đa 100 MB. Package lớn hơn thì publish từ mạng LAN tới `http://192.168.0.211:4873`.
+
+### Quy tắc nội dung package
+- **Mọi file và thư mục phải có `.meta` được commit.** Package cài từ registry hay Git nằm trong thư mục chỉ-đọc, nên Unity bỏ qua file thiếu `.meta` ("has no meta file, but it's in an immutable folder").
+- **Thư mục kết thúc bằng `~`** (`Samples~`, `Lib~`, `LibAar~`) bị Unity bỏ qua, nên **không** được có `.meta`. Nếu có, Unity cảnh báo "A meta data file (.meta) exists but its folder ... can't be found".
+- **Không commit `.meta` của file bị `.gitignore` chặn** (ví dụ `*.pdb`), vì đó là `.meta` mồ côi.
+- `.npmignore` quyết định những gì vào gói npm. Khi có file này, npm **không** đọc `.gitignore` nữa, nên các mục build (`bin/`, `obj/`, `*.pdb`…) được ghi lại trong `.npmignore`.
+- Mã Editor trỏ tới file trong package phải dùng đúng tên package: `Packages/com.se7en.<tên>/...`.
+
+---
+
+## 🩺 Xử Lý Sự Cố
+
+| Hiện tượng | Nguyên nhân và cách xử lý |
+| :--- | :--- |
+| Unity báo `401` / không tải được package | Thiếu hoặc sai token trong `.upmconfig.toml`, hoặc token đã hết hạn. Làm lại Bước 0 rồi khởi động lại Unity. |
+| Sửa `manifest.json` mà Unity không đổi | Unity chỉ đọc lại manifest khi cửa sổ Editor được focus. |
+| `has no meta file, but it's in an immutable folder` | File thiếu `.meta` trong repo: thêm `.meta`, tăng version, push. |
+| `A meta data file (.meta) exists but its folder/asset ... can't be found` | `.meta` của thư mục `~` hoặc của file không có trong repo: xoá `.meta` đó, tăng version, push. |
+| Workflow Publish UPM lỗi | Kiểm tra secret `UPM_TOKEN` còn hạn; xem log ở tab Actions. |
+| Package Manager báo package `com.unity.*` không tìm thấy | Scope trong `scopedRegistries` khai rộng quá (`com.unity`): chỉ để `com.se7en`. |
+
+Tài liệu về server registry (VPS, Verdaccio, thêm tài khoản) nằm ở repo [thoxuong92/se7en-packages](https://github.com/thoxuong92/se7en-packages).
 
 ---
 
