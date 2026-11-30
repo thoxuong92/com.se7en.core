@@ -1,4 +1,4 @@
-# Unity Core Framework (`com.unity.core`)
+# Unity Core Framework (`com.se7en.core`)
 
 Framework nền tảng chuẩn hóa kiến trúc cho các dự án Unity (Mobile Android & iOS). Cung cấp giải pháp module hóa độc lập, phi tập trung (decoupled) để tích hợp các dịch vụ bên thứ ba (Firebase, AppLovin MAX, Adjust, AppsFlyer) với cơ chế tự động chuyển tiếp, fallback an toàn và không bị phụ thuộc chéo.
 
@@ -8,18 +8,18 @@ Framework nền tảng chuẩn hóa kiến trúc cho các dự án Unity (Mobile
 
 | Package | Tên Đầy Đủ | Chức Năng Chính | Git Repository |
 | :--- | :--- | :--- | :--- |
-| **`com.unity.core`** | Unity Core Services Foundation | Service Registry, Event Bus, Secure Storage, Ads/Tracking/RemoteConfig Bridges | `https://github.com/thoxuong92/com.unity.core.git` |
-| **`com.unity.firebase`** | Unity Firebase Service | Firebase Analytics, Remote Config Cloud Sync, OAuth2 Editor Tool | `https://github.com/thoxuong92/com.unity.firebase.git` |
-| **`com.unity.applovin`** | Unity AppLovin MAX Service | AppLovin MAX Ads (Banner, Interstitial, Rewarded, App Open), ILRD Revenue | `https://github.com/thoxuong92/com.unity.applovin.git` |
-| **`com.unity.adjust`** | Unity Adjust Service | Adjust SDK v5, Event Attribution, ILRD Ad Revenue Tracking | `https://github.com/thoxuong92/com.unity.adjust.git` |
-| **`com.unity.appsflyer`** | Unity AppsFlyer Service | AppsFlyer SDK v6, Event Attribution, ILRD Ad Revenue Tracking | `https://github.com/thoxuong92/com.unity.appsflyer.git` |
+| **`com.se7en.core`** | Unity Core Services Foundation | Service Registry, Event Bus, Secure Storage, Ads/Tracking/RemoteConfig Bridges | `https://github.com/thoxuong92/com.unity.core.git` |
+| **`com.se7en.firebase`** | Unity Firebase Service | Firebase Analytics, Remote Config Cloud Sync, OAuth2 Editor Tool | `https://github.com/thoxuong92/com.unity.firebase.git` |
+| **`com.se7en.applovin`** | Unity AppLovin MAX Service | AppLovin MAX Ads (Banner, Interstitial, Rewarded, App Open), ILRD Revenue | `https://github.com/thoxuong92/com.unity.applovin.git` |
+| **`com.se7en.adjust`** | Unity Adjust Service | Adjust SDK v5, Event Attribution, ILRD Ad Revenue Tracking | `https://github.com/thoxuong92/com.unity.adjust.git` |
+| **`com.se7en.appsflyer`** | Unity AppsFlyer Service | AppsFlyer SDK v6, Event Attribution, ILRD Ad Revenue Tracking | `https://github.com/thoxuong92/com.unity.appsflyer.git` |
 
 ---
 
 ## 🚀 Hướng Dẫn Cài Đặt
 
 ### Cách 1: Cài đặt tự động qua Hub (Khuyên Dùng)
-1. Thêm gói `com.unity.core` vào dự án trước.
+1. Thêm gói `com.se7en.core` vào dự án trước.
 2. Trên thanh menu Unity Editor, chọn:  
    **`Unity Core > Package Manager Hub`**
 3. Bấm **Install** vào các module dịch vụ bạn cần (Firebase, AppLovin, Adjust, AppsFlyer). Wizard sẽ tự động cấu hình và cập nhật file `Packages/manifest.json`.
@@ -28,23 +28,43 @@ Framework nền tảng chuẩn hóa kiến trúc cho các dự án Unity (Mobile
 ```json
 {
   "dependencies": {
-    "com.unity.core": "https://github.com/thoxuong92/com.unity.core.git#v1.0.0",
-    "com.unity.firebase": "https://github.com/thoxuong92/com.unity.firebase.git#v1.0.0",
-    "com.unity.applovin": "https://github.com/thoxuong92/com.unity.applovin.git#v1.0.0",
-    "com.unity.adjust": "https://github.com/thoxuong92/com.unity.adjust.git#v1.0.0",
-    "com.unity.appsflyer": "https://github.com/thoxuong92/com.unity.appsflyer.git#v1.0.0"
+    "com.se7en.core": "https://github.com/thoxuong92/com.unity.core.git#v1.0.0",
+    "com.se7en.firebase": "https://github.com/thoxuong92/com.unity.firebase.git#v1.0.0",
+    "com.se7en.applovin": "https://github.com/thoxuong92/com.unity.applovin.git#v1.0.0",
+    "com.se7en.adjust": "https://github.com/thoxuong92/com.unity.adjust.git#v1.0.0",
+    "com.se7en.appsflyer": "https://github.com/thoxuong92/com.unity.appsflyer.git#v1.0.0"
   }
 }
 ```
+
+### Cách 3: Qua registry UPM của SE7EN
+Registry `https://upm.se7engames.com` cần đăng nhập. Tạo `%USERPROFILE%\.upmconfig.toml` với token của bạn:
+```toml
+[npmAuth."https://upm.se7engames.com"]
+token = "<token>"
+alwaysAuth = true
+```
+Rồi thêm vào `Packages/manifest.json`:
+```json
+{
+  "scopedRegistries": [
+    { "name": "SE7EN", "url": "https://upm.se7engames.com", "scopes": ["com.se7en"] }
+  ],
+  "dependencies": {
+    "com.se7en.core": "1.0.1"
+  }
+}
+```
+Bản mới được publish tự động (GitHub Actions) mỗi khi `version` trong `package.json` đổi trên nhánh `main`.
 
 ---
 
 ## 💡 Nguyên Tắc Thiết Kế: Zero-Crash Fallback
 
-Mọi dịch vụ (Ads, Tracking, Remote Config, Analytics) trong `com.unity.core` đều tuân thủ nguyên tắc **Mock Provider & Broadcaster**:
+Mọi dịch vụ (Ads, Tracking, Remote Config, Analytics) trong `com.se7en.core` đều tuân thủ nguyên tắc **Mock Provider & Broadcaster**:
 - Bạn có thể gọi code quảng cáo, tracking, remote config ở bất kỳ đâu trong gameplay/UI ngay từ ngày đầu tiên làm game.
 - **Không bao giờ bị crash hoặc `NullReferenceException`**, kể cả khi dự án **chưa import** bất kỳ SDK hay package 3rd-party nào (hệ thống sẽ tự động in Console log an toàn).
-- Khi cài thêm package (như `com.unity.applovin` hay `com.unity.firebase`), adapter thật sự sẽ tự động đăng ký vào `BeforeSceneLoad` và thay thế Mock một cách hoàn toàn trong suốt.
+- Khi cài thêm package (như `com.se7en.applovin` hay `com.se7en.firebase`), adapter thật sự sẽ tự động đăng ký vào `BeforeSceneLoad` và thay thế Mock một cách hoàn toàn trong suốt.
 
 ---
 
@@ -184,7 +204,7 @@ public class TrackingExample : MonoBehaviour
     // ==========================================
     // 2. TRACK IMPRESSION-LEVEL AD REVENUE (ILRD)
     // ==========================================
-    // Package 'com.unity.applovin' tự động gọi hàm này mỗi khi có quảng cáo được xem.
+    // Package 'com.se7en.applovin' tự động gọi hàm này mỗi khi có quảng cáo được xem.
     // Bạn cũng có thể gọi thủ công nếu sử dụng hệ thống Ad Network ngoài:
     public void TrackCustomAdRevenue()
     {
@@ -215,7 +235,7 @@ public class TrackingExample : MonoBehaviour
 
 ### 3. Cấu Hình Từ Xa (Remote Config Service)
 
-Tích hợp với Firebase Remote Config (qua `com.unity.firebase`). Hỗ trợ fallback cục bộ, cache mã hóa nội bộ và không bao giờ block game nếu thiết bị mất kết nối mạng.
+Tích hợp với Firebase Remote Config (qua `com.se7en.firebase`). Hỗ trợ fallback cục bộ, cache mã hóa nội bộ và không bao giờ block game nếu thiết bị mất kết nối mạng.
 
 ```csharp
 using UnityEngine;
@@ -263,7 +283,7 @@ public class RemoteConfigExample : MonoBehaviour
 
 ### 4. Phân Tích Dữ Liệu Game (Analytics Service)
 
-Cung cấp cổng phân tích độc lập. Khi cài `com.unity.firebase`, toàn bộ sự kiện sẽ được đồng bộ trực tiếp lên Google Firebase Analytics Dashboard.
+Cung cấp cổng phân tích độc lập. Khi cài `com.se7en.firebase`, toàn bộ sự kiện sẽ được đồng bộ trực tiếp lên Google Firebase Analytics Dashboard.
 
 ```csharp
 using System.Collections.Generic;

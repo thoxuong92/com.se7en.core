@@ -17,7 +17,7 @@ When this skill is activated (e.g. via `/appsflyer <request>`), you MUST focus a
   - Runtime: `Unity.AppsFlyer` (`Runtime/Unity.AppsFlyer.asmdef` -> references `Unity.Core`, `AppsFlyer`)
   - Editor: `Unity.AppsFlyer.Editor` (`Editor/Unity.AppsFlyer.Editor.asmdef` -> references `Unity.Core`, `Unity.AppsFlyer`, `Unity.Core.Editor`, `AppsFlyer`, `AppsFlyer.Editor`)
 - **Root Namespace**: `Unity.AppsFlyer` & `Unity.AppsFlyer.Editor`
-- **Core Dependency**: `com.unity.core` (`1.0.0`)
+- **Core Dependency**: `com.se7en.core` (`1.0.0`)
 
 ## Core Modules & Features
 - **AppsFlyer Tracking Provider**: `Unity.AppsFlyer.AppsFlyerTrackingProvider` (implements `ITrackingProvider` and `IAnalyticsProvider`)

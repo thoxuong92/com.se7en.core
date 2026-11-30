@@ -2,16 +2,16 @@
 name: core
 description: >-
   Directs execution, code edits, and tools to the Unity Core Framework package located at E:\Clients\com.unity.core.
-  Activate this skill when the user types /core or asks to work on, inspect, modify, test, or manage com.unity.core.
+  Activate this skill when the user types /core or asks to work on, inspect, modify, test, or manage com.se7en.core (repo com.unity.core).
 ---
 
 # Unity Core Package Skill (/core)
 
-When this skill is activated (e.g. via `/core <request>`), you MUST focus all operations on the **`com.unity.core`** framework package.
+When this skill is activated (e.g. via `/core <request>`), you MUST focus all operations on the **`com.se7en.core`** framework package.
 
 ## Package Identity & Target Directory
 - **Target Directory**: `E:\Clients\com.unity.core`
-- **Package ID**: `com.unity.core`
+- **Package ID**: `com.se7en.core`
 - **Git Repository**: `https://github.com/thoxuong92/com.unity.core.git`
 - **Main Assemblies**:
   - Runtime: `Unity.Core` (`Runtime/Unity.Core.asmdef`)

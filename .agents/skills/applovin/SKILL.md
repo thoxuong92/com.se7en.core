@@ -17,7 +17,7 @@ When this skill is activated (e.g. via `/applovin <request>`), you MUST focus al
   - Runtime: `Unity.AppLovin` (`Runtime/Unity.AppLovin.asmdef` -> references `Unity.Core`)
   - Editor: `Unity.AppLovin.Editor` (`Editor/Unity.AppLovin.Editor.asmdef` -> references `Unity.Core`, `Unity.AppLovin`, `Unity.Core.Editor`)
 - **Root Namespace**: `Unity.AppLovin` & `Unity.AppLovin.Editor`
-- **Core Dependency**: `com.unity.core` (`1.0.0`)
+- **Core Dependency**: `com.se7en.core` (`1.0.0`)
 
 ## Core Modules & Features
 - **Ads Service Adapter**: `Unity.AppLovin.AppLovinAdsAdapter` (implements `IAdsService`)

@@ -17,7 +17,7 @@ When this skill is activated (e.g. via `/adjust <request>`), you MUST focus all 
   - Runtime: `Unity.Adjust` (`Runtime/Unity.Adjust.asmdef` -> references `Unity.Core`, `AdjustSdk.Scripts`)
   - Editor: `Unity.Adjust.Editor` (`Editor/Unity.Adjust.Editor.asmdef` -> references `Unity.Core`, `Unity.Adjust`, `Unity.Core.Editor`, `AdjustSdk.Scripts`, `AdjustSdk.Editor`)
 - **Root Namespace**: `Unity.Adjust` & `Unity.Adjust.Editor`
-- **Core Dependency**: `com.unity.core` (`1.0.0`)
+- **Core Dependency**: `com.se7en.core` (`1.0.0`)
 
 ## Core Modules & Features
 - **Adjust Tracking Provider**: `Unity.Adjust.AdjustTrackingProvider` (implements `ITrackingProvider` and `IAnalyticsProvider`)

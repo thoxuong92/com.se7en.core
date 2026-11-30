@@ -17,7 +17,7 @@ When this skill is activated (e.g. via `/firebase <request>`), you MUST focus al
   - Runtime: `Unity.Firebase` (`Runtime/Unity.Firebase.asmdef` -> references `Unity.Core`)
   - Editor: `Unity.Firebase.Editor` (`Editor/Unity.Firebase.Editor.asmdef` -> references `Unity.Core`, `Unity.Firebase`, `Unity.Core.Editor`)
 - **Root Namespace**: `Unity.Firebase` & `Unity.Firebase.Editor`
-- **Core Dependency**: `com.unity.core` (`1.0.0`)
+- **Core Dependency**: `com.se7en.core` (`1.0.0`)
 
 ## Core Modules & Features
 - **Firebase Analytics**: `Unity.Firebase.FirebaseAnalyticsProvider` (implements `IAnalyticsProvider`)
