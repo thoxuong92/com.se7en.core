@@ -2,6 +2,10 @@
 
 All notable changes to this package will be documented in this file.
 
+## [1.0.7] - 2026-11-30
+### Added
+- Package Manager Hub, tab **Plugins**: Firebase Crashlytics (`com.google.firebase.crashlytics`, SE7EN registry). It is optional: no `com.se7en.*` package needs it, so the Hub never reports it as missing.
+
 ## [1.0.6] - 2026-11-30
 ### Changed
 - Package Manager Hub, tab **Plugins**: each SDK takes one row (status ✓ / ⚠ / –, version, button). The package id, source, the packages that need it and the note moved into the tooltip on the SDK name. The header is one line with **Kiểm tra lại**; the n8n webhook field is gone (the URL stays in EditorPrefs `Se7en.PackageHub.VersionsUrl`).

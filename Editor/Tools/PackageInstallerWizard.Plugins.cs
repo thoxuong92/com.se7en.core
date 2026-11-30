@@ -101,12 +101,20 @@ namespace Unity.Core.Editor.Tools
                 new PluginEntry
                 {
                     id = "com.google.firebase.analytics", name = "Firebase Analytics", install = "registry", registry = se7en,
-                    requiredBy = new[] { "com.se7en.firebase" }
+                    requiredBy = new[] { "com.se7en.firebase" },
+                    note = "Có SDK này thì com.se7en.firebase bật FIREBASE_ANALYTICS_ENABLED."
                 },
                 new PluginEntry
                 {
                     id = "com.google.firebase.remote-config", name = "Firebase Remote Config", install = "registry", registry = se7en,
-                    requiredBy = new[] { "com.se7en.firebase" }
+                    requiredBy = new[] { "com.se7en.firebase" },
+                    note = "Có SDK này thì com.se7en.firebase bật FIREBASE_REMOTECONFIG_ENABLED."
+                },
+                new PluginEntry
+                {
+                    id = "com.google.firebase.crashlytics", name = "Firebase Crashlytics", install = "registry", registry = se7en,
+                    requiredBy = new string[0],
+                    note = "Tuỳ chọn: gửi báo cáo crash lên Firebase. Chỉ cần cài, Crashlytics tự chạy khi Firebase App khởi tạo."
                 },
                 new PluginEntry
                 {
