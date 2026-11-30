@@ -21,7 +21,10 @@ Framework nền tảng chuẩn hóa kiến trúc cho các dự án Unity (Mobile
 Các package `com.se7en.*` được phát hành lên **registry UPM riêng của SE7EN**: `https://upm.se7engames.com` (Verdaccio). Registry cần đăng nhập, cả khi đọc lẫn khi publish.
 
 ### Bước 0: Đăng nhập registry (một lần cho mỗi máy)
-1. Lấy tài khoản từ người quản lý registry (registry không cho tự đăng ký).
+**Thành viên:** nhờ người có quyền Quản trị ở thẻ **Unity Packages (UPM)** trên https://dashboard.se7engames.com tạo tài khoản. Dashboard đưa sẵn nội dung file `.upmconfig.toml` (hoặc nút tải file): lưu thành `%USERPROFILE%\.upmconfig.toml` (macOS/Linux: `~/.upmconfig.toml`), thêm vào cuối nếu file đã có, rồi tắt hẳn Unity và mở lại. Không cần làm các bước npm bên dưới.
+
+**Tài khoản phát hành (`admin`)** đăng nhập bằng npm như sau:
+1. Lấy mật khẩu từ người quản lý registry (registry không cho tự đăng ký).
 2. Đăng nhập bằng npm, token được lưu vào `%USERPROFILE%\.npmrc`:
    ```powershell
    npm login --registry https://upm.se7engames.com
