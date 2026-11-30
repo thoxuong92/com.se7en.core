@@ -431,12 +431,16 @@ namespace Unity.Core.Editor.Tools
 
         // Cài/cập nhật nhiều package trong MỘT yêu cầu. Hàng đợi từng Client.Add sẽ đứt sau lần
         // reload domain đầu tiên, vì mỗi package cài xong là Unity biên dịch lại.
-        private void StartBatch(List<string> targets, string label)
+        private void StartBatch(List<string> targets, string label, List<string> removes = null)
         {
+            if (targets == null) targets = new List<string>();
+            if (removes == null) removes = new List<string>();
             _currentProcessingName = label;
-            _batchCount = targets.Count;
-            Debug.Log($"[Unity Core Package Hub] 🔄 Bắt đầu {label}: {string.Join(", ", targets)}");
-            _batchRequest = Client.AddAndRemove(targets.ToArray(), null);
+            _batchCount = targets.Count + removes.Count;
+            Debug.Log($"[Unity Core Package Hub] 🔄 Bắt đầu {label}: {string.Join(", ", targets)}" +
+                      (removes.Count > 0 ? $" | gỡ: {string.Join(", ", removes)}" : ""));
+            _batchRequest = Client.AddAndRemove(targets.Count > 0 ? targets.ToArray() : null,
+                                                removes.Count > 0 ? removes.ToArray() : null);
 
             EditorApplication.update -= ProgressCallback;
             EditorApplication.update += ProgressCallback;
@@ -460,6 +464,28 @@ namespace Unity.Core.Editor.Tools
         {
             if (pkg == null) return;
             string idToRemove = !string.IsNullOrEmpty(pkg.PackageId) ? pkg.PackageId : pkg.CustomGitUrl;
+
+            // SDK cài riêng trong manifest (Firebase, AppLovin MAX, EDM4U...) không tự đi theo package bị gỡ:
+            // hỏi gỡ luôn những SDK chỉ package này cần.
+            var orphans = FindOrphanPlugins(pkg.PackageId);
+            if (orphans.Count > 0)
+            {
+                var lines = new List<string>();
+                foreach (var p in orphans) lines.Add("• " + p.name);
+                int choice = EditorUtility.DisplayDialogComplex(
+                    "Gỡ " + pkg.DisplayName,
+                    $"Các SDK sau chỉ {idToRemove} cần, không package com.se7en.* nào khác đang dùng:\n\n{string.Join("\n", lines)}\n\nGỡ luôn các SDK này?",
+                    "Gỡ cả SDK", "Huỷ", "Chỉ gỡ package");
+                if (choice == 1) return;
+                if (choice == 0)
+                {
+                    var removes = new List<string> { idToRemove };
+                    foreach (var p in orphans) removes.Add(p.id);
+                    StartBatch(null, $"gỡ {pkg.DisplayName} và {orphans.Count} SDK", removes);
+                    return;
+                }
+            }
+
             Debug.Log($"[Unity Core Package Hub] Removing {idToRemove}");
             _removeRequest = Client.Remove(idToRemove);
 

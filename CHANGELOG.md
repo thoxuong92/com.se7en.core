@@ -2,6 +2,10 @@
 
 All notable changes to this package will be documented in this file.
 
+## [1.0.8] - 2026-11-30
+### Added
+- Package Manager Hub: removing a package now asks whether to also remove the SDKs that only that package needs (SDKs listed in `manifest.json` whose `requiredBy` packages are no longer installed, for example Firebase App / Analytics / Remote Config when removing `com.se7en.firebase`). Choices: **Gỡ cả SDK** removes the package and those SDKs in one `Client.AddAndRemove` request, **Chỉ gỡ package** removes only the package, **Huỷ** does nothing. Optional SDKs (Crashlytics), SDKs another installed package still needs (EDM4U) and bundled SDKs (Adjust, AppsFlyer) are never offered.
+
 ## [1.0.7] - 2026-11-30
 ### Added
 - Package Manager Hub, tab **Plugins**: Firebase Crashlytics (`com.google.firebase.crashlytics`, SE7EN registry). It is optional: no `com.se7en.*` package needs it, so the Hub never reports it as missing.

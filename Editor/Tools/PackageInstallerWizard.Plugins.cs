@@ -246,6 +246,35 @@ namespace Unity.Core.Editor.Tools
 
         private bool IsUpdatable(PluginEntry p) => !p.IsBundled && p.isInstalled && IsOlder(p.installedVersion, p.latest);
 
+        // SDK sẽ không còn ai cần khi gỡ packageId: SDK có dòng riêng trong manifest.json, được packageId cần, và
+        // không package nào khác trong requiredBy còn cài. SDK tuỳ chọn (requiredBy rỗng) và SDK đóng gói sẵn bị bỏ qua.
+        private List<PluginEntry> FindOrphanPlugins(string packageId)
+        {
+            var result = new List<PluginEntry>();
+            if (_pluginCatalog == null || string.IsNullOrEmpty(packageId)) return result;
+
+            var direct = new Dictionary<string, bool>();
+            foreach (var info in UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages())
+            {
+                if (info != null) direct[info.name] = info.isDirectDependency;
+            }
+
+            foreach (var p in _pluginCatalog)
+            {
+                if (p == null || p.IsBundled || p.requiredBy == null) continue;
+                if (Array.IndexOf(p.requiredBy, packageId) < 0) continue;
+                if (!direct.TryGetValue(p.id, out bool isDirect) || !isDirect) continue;
+
+                bool stillNeeded = false;
+                foreach (var owner in p.requiredBy)
+                {
+                    if (owner != packageId && direct.ContainsKey(owner)) { stillNeeded = true; break; }
+                }
+                if (!stillNeeded) result.Add(p);
+            }
+            return result;
+        }
+
         private void DrawPluginsTab()
         {
             var missing = new List<PluginEntry>();
