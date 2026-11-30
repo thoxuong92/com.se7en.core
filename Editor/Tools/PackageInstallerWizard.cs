@@ -8,8 +8,10 @@ using UnityEngine;
 
 namespace Unity.Core.Editor.Tools
 {
-    public class PackageInstallerWizard : EditorWindow
+    public partial class PackageInstallerWizard : EditorWindow
     {
+        // Các field được JsonUtility / object initializer gán: tắt cảnh báo "never assigned".
+#pragma warning disable 0649
         private class PackageItemInfo
         {
             public string PackageId;
@@ -23,6 +25,8 @@ namespace Unity.Core.Editor.Tools
             public string InstalledVersion;
             public string InstalledSource;
         }
+
+#pragma warning restore 0649
 
         // Registry UPM của SE7EN: nguồn cài mặc định cho các package com.se7en.*
         private const string DefaultRegistryUrl = "https://upm.se7engames.com";
@@ -42,9 +46,6 @@ namespace Unity.Core.Editor.Tools
 
         // Danh sách Modular Packages
         private List<PackageItemInfo> _packages;
-
-        // Danh sách Plugins / 3rd-Party SDKs
-        private List<PackageItemInfo> _plugins;
 
         // Cấu hình Git chung
         private string _gitOrgUrl = "https://github.com/thoxuong92/";
@@ -75,7 +76,7 @@ namespace Unity.Core.Editor.Tools
             _registryUrl = EditorPrefs.GetString(PrefRegistryUrl, DefaultRegistryUrl);
             _useGit = EditorPrefs.GetBool(PrefUseGit, false);
             InitPackages();
-            InitPlugins();
+            InitPluginCatalog();
             RefreshInstalledStatus();
         }
 
@@ -132,21 +133,6 @@ namespace Unity.Core.Editor.Tools
             };
         }
 
-        private void InitPlugins()
-        {
-            _plugins = new List<PackageItemInfo>
-            {
-                new PackageItemInfo
-                {
-                    PackageId = "com.applovin.mediation.ads",
-                    DisplayName = "AppLovin MAX SDK",
-                    Description = "Bộ SDK AppLovin MAX Mediation hỗ trợ quản lý quảng cáo Interstitial, Rewarded, Banner & App Open.",
-                    CustomGitUrl = "https://github.com/AppLovin/AppLovin-MAX-Unity-Plugin.git",
-                    IsSelected = false
-                }
-            };
-        }
-
         private void RefreshInstalledStatus()
         {
             string manifestPath = ManifestPath;
@@ -180,22 +166,14 @@ namespace Unity.Core.Editor.Tools
                 }
             }
 
-            if (_plugins != null)
-            {
-                foreach (var plugin in _plugins)
-                {
-                    plugin.IsInstalled = (!string.IsNullOrEmpty(plugin.PackageId) && content.Contains(plugin.PackageId)) ||
-                                         (!string.IsNullOrEmpty(plugin.CustomGitUrl) && content.Contains(plugin.CustomGitUrl)) ||
-                                         content.Contains("applovin-max");
-                }
-            }
+            RefreshPluginStatus(registered);
         }
 
         private void OnGUI()
         {
             EditorGUILayout.Space(10);
             GUILayout.Label("Unity Core - Modular Package & Plugin Hub", EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox("Quản lý, cài đặt và cập nhật các module package com.se7en.* từ registry UPM của SE7EN; plugins bên thứ 3 cài từ Git.", MessageType.Info);
+            EditorGUILayout.HelpBox("Quản lý, cài đặt và cập nhật các module package com.se7en.* từ registry UPM của SE7EN, và các SDK gốc mà chúng cần (tab Plugins).", MessageType.Info);
 
             // Hiển thị trạng thái đang cập nhật nếu có
             if (IsBusy && !string.IsNullOrEmpty(_currentProcessingName))
@@ -270,67 +248,6 @@ namespace Unity.Core.Editor.Tools
             if (GUILayout.Button("🔄 Cập Nhật Tất Cả (Update All)", GUILayout.Height(35)))
             {
                 UpdateAllInstalledPackages(_packages);
-            }
-            GUI.backgroundColor = Color.white;
-
-            if (GUILayout.Button("Refresh Status", GUILayout.Height(35), GUILayout.Width(110)))
-            {
-                RefreshInstalledStatus();
-            }
-            EditorGUI.EndDisabledGroup();
-
-            EditorGUILayout.EndHorizontal();
-        }
-
-        private void DrawPluginsTab()
-        {
-            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
-            GUILayout.Label("Thư Viện Plugins & SDKs Bên Thứ 3", EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox("Cài đặt nhanh các SDK ngoài (AppLovin MAX, Tracking SDKs...) kéo trực tiếp từ Git của Studio.", MessageType.None);
-            EditorGUILayout.EndVertical();
-
-            EditorGUILayout.Space(8);
-            GUILayout.Label("Studio Plugins List:", EditorStyles.boldLabel);
-
-            _scrollPos = EditorGUILayout.BeginScrollView(_scrollPos, GUILayout.Height(200));
-            if (_plugins != null)
-            {
-                foreach (var plugin in _plugins)
-                {
-                    DrawPackageItem(plugin, true);
-                }
-            }
-            EditorGUILayout.EndScrollView();
-
-            EditorGUILayout.Space(8);
-            // Form thêm/cài đặt plugin tùy ý từ Git URL
-            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
-            GUILayout.Label("➕ Thêm / Cài Đặt Plugin Mới Từ Git URL", EditorStyles.boldLabel);
-            _customPluginName = EditorGUILayout.TextField("Tên Plugin (Tùy chọn):", _customPluginName);
-            _customPluginGitUrl = EditorGUILayout.TextField("Git URL:", _customPluginGitUrl);
-
-            EditorGUILayout.Space(4);
-            EditorGUI.BeginDisabledGroup(string.IsNullOrEmpty(_customPluginGitUrl) || _customPluginGitUrl == "https://github.com/thoxuong92/" || _addRequest != null);
-            if (GUILayout.Button("⚡ Cài Đặt Plugin Qua Git URL Này", GUILayout.Height(30)))
-            {
-                InstallGitUrlDirectly(_customPluginGitUrl);
-            }
-            EditorGUI.EndDisabledGroup();
-            EditorGUILayout.EndVertical();
-
-            EditorGUILayout.Space(8);
-            EditorGUILayout.BeginHorizontal();
-            
-            EditorGUI.BeginDisabledGroup(IsBusy);
-            if (GUILayout.Button("Install Selected Plugins", GUILayout.Height(35)))
-            {
-                InstallSelectedPackages(_plugins);
-            }
-
-            GUI.backgroundColor = new Color(0.35f, 0.75f, 1f);
-            if (GUILayout.Button("🔄 Cập Nhật Tất Cả Plugins (Update All)", GUILayout.Height(35)))
-            {
-                UpdateAllInstalledPackages(_plugins);
             }
             GUI.backgroundColor = Color.white;
 
@@ -465,42 +382,7 @@ namespace Unity.Core.Editor.Tools
         // Thêm scoped registry SE7EN vào manifest.json nếu chưa có, để Unity tìm được com.se7en.* trên registry.
         private bool EnsureScopedRegistry()
         {
-            string manifestPath = ManifestPath;
-            if (!File.Exists(manifestPath)) return false;
-
-            string url = _registryUrl.Trim().TrimEnd('/');
-            string content = File.ReadAllText(manifestPath);
-            if (content.Contains($"\"{url}\"") || content.Contains($"\"{url}/\"")) return true;
-
-            string entry =
-                "    {\n" +
-                $"      \"name\": \"{RegistryName}\",\n" +
-                $"      \"url\": \"{url}\",\n" +
-                "      \"scopes\": [\n" +
-                $"        \"{RegistryScope}\"\n" +
-                "      ]\n" +
-                "    }";
-
-            int key = content.IndexOf("\"scopedRegistries\"", StringComparison.Ordinal);
-            if (key >= 0)
-            {
-                int bracket = content.IndexOf('[', key);
-                if (bracket < 0) return false;
-                int next = bracket + 1;
-                while (next < content.Length && char.IsWhiteSpace(content[next])) next++;
-                bool empty = next < content.Length && content[next] == ']';
-                content = content.Insert(bracket + 1, "\n" + entry + (empty ? "\n  " : ","));
-            }
-            else
-            {
-                int brace = content.IndexOf('{');
-                if (brace < 0) return false;
-                content = content.Insert(brace + 1, "\n  \"scopedRegistries\": [\n" + entry + "\n  ],");
-            }
-
-            File.WriteAllText(manifestPath, content);
-            Debug.Log($"[Unity Core Package Hub] Đã thêm scoped registry {RegistryName} ({url}, scope {RegistryScope}) vào manifest.json");
-            return true;
+            return EnsureRegistry(RegistryName, _registryUrl, new[] { RegistryScope });
         }
 
         private bool PrepareSource(bool isPlugin)
@@ -528,7 +410,7 @@ namespace Unity.Core.Editor.Tools
         private void UpdateAllInstalledPackages(List<PackageItemInfo> list)
         {
             if (list == null) return;
-            bool isPlugin = list == _plugins;
+            const bool isPlugin = false;
             if (!PrepareSource(isPlugin)) return;
 
             var targets = new List<string>();
@@ -591,7 +473,7 @@ namespace Unity.Core.Editor.Tools
         private void InstallSelectedPackages(List<PackageItemInfo> list)
         {
             if (list == null) return;
-            bool isPlugin = list == _plugins;
+            const bool isPlugin = false;
             if (!PrepareSource(isPlugin)) return;
 
             var targets = new List<string>();

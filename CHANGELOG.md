@@ -2,6 +2,14 @@
 
 All notable changes to this package will be documented in this file.
 
+## [1.0.5] - 2026-11-30
+### Changed
+- Package Manager Hub, tab **Plugins**: lists the native SDKs the `com.se7en.*` packages need (EDM4U, AppLovin MAX, Firebase App / Analytics / Remote Config, and the Adjust / AppsFlyer SDKs bundled in their packages) with installed and latest versions. Latest versions come from the n8n workflow "SE7EN Packages · Kiểm tra version SDK" (webhook `https://n8n.se7engames.com/webhook/se7en-plugin-versions`), with a built-in list when n8n is unreachable.
+- The Hub warns when an installed package is missing its SDK; **Install / Update** add the SDK's own scoped registry (AppLovin, OpenUPM, or SE7EN for Firebase) to `manifest.json`, or the missing scopes to an existing entry.
+
+### Fixed
+- Removed the AppLovin MAX entry that installed from `https://github.com/AppLovin/AppLovin-MAX-Unity-Plugin.git`; that repository has no `package.json` at its root, so the install always failed. AppLovin MAX now installs from `https://unity.packages.applovin.com/`.
+
 ## [1.0.4] - 2026-11-30
 ### Fixed
 - Package Manager Hub no longer logs a false "Remove failed: Unknown error" when installing or reloading a package. The window's `AddRequest`/`RemoveRequest` fields were serialized across domain reloads, so a null field came back as an empty request that looked failed; they are now `[NonSerialized]`.

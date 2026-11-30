@@ -57,7 +57,7 @@ Hub cảnh báo khi không thấy token cho registry trong `.upmconfig.toml`. Ô
     }
   ],
   "dependencies": {
-    "com.se7en.core": "1.0.4",
+    "com.se7en.core": "1.0.5",
     "com.se7en.firebase": "1.0.1",
     "com.se7en.applovin": "1.0.2",
     "com.se7en.adjust": "1.0.1",
@@ -443,6 +443,9 @@ public class GameSplashUI : MonoBehaviour
 
 ## 🛠 Hỗ Trợ Công Cụ Editor
 - **Package Manager Hub**: Truy cập tại menu `Unity Core > Package Manager Hub` để quản lý các package dịch vụ.
+  - Tab **Plugins** liệt kê SDK gốc mà các package cần, kèm version đang dùng và version mới nhất: External Dependency Manager (EDM4U, OpenUPM), AppLovin MAX (registry của AppLovin), Firebase App / Analytics / Remote Config (registry SE7EN), và Adjust / AppsFlyer (đóng gói sẵn trong package). Hub cảnh báo khi một package đã cài đang thiếu SDK; **Install / Update** cài từ đúng registry và tự thêm scope vào `manifest.json`.
+  - Version mới nhất lấy từ workflow n8n **SE7EN Packages · Kiểm tra version SDK** (`https://n8n.se7engames.com/webhook/se7en-plugin-versions`). Workflow chạy mỗi sáng 8:00 và mỗi lần có người gọi webhook (nút **Kiểm tra lại** trong Hub, hoặc lệnh `/sdk-versions` của bot Discord Se7ens). Không gọi được n8n thì Hub dùng danh sách mặc định, chỉ thiếu cột "mới nhất".
+  - Firebase không có registry công khai: bản mới phải tải `.tgz` từ `dl.google.com/games/registry/unity/...` rồi `npm publish` lên registry SE7EN trước khi Hub cài được. Firebase 14.x cần Unity 2022.1 trở lên.
 - **Firebase OAuth2 Remote Config Sync**: Truy cập tại menu `Unity Firebase > Remote Config Tool` để chỉnh sửa và đồng bộ cấu hình từ xa trực tiếp từ Unity Editor.
 - **AppLovin Settings Window**: Truy cập tại menu `Unity AppLovin > Settings` để cấu hình Ad Unit ID và mạng quảng cáo trung gian.
 - **Adjust Window**: Truy cập tại menu `Unity Adjust > Settings` để cấu hình App Token và môi trường (Sandbox / Production).
