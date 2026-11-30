@@ -2,6 +2,10 @@
 
 All notable changes to this package will be documented in this file.
 
+## [1.0.11] - 2026-11-30
+### Changed
+- First version signed with the Se7en Game Studio Unity Cloud organization (UPM CLI `upm pack` in the `Publish UPM` workflow), so Unity 6.3+ no longer shows "Signature: Missing" for this package.
+
 ## [1.0.10] - 2026-11-30
 ### Changed
 - `author.name` is now `SE7EN` (was `joukyuu`), so Unity Package Manager lists the package under "Packages - SE7EN".
