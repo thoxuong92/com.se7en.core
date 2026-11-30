@@ -1,6 +1,6 @@
 {
   "name": "com.se7en.core",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "displayName": "Unity Core Services Foundation",
   "description": "Modular, decoupled core foundation for integrating 3rd-party services (Firebase, Adjust, AppsFlyer, AppLovin MAX) with unified Service Registry, Ads/Analytics/RemoteConfig/Tracking interfaces, Safe Area, and Splash Bootstrapping.",
   "unity": "2021.3",

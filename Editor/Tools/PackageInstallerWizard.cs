@@ -20,7 +20,20 @@ namespace Unity.Core.Editor.Tools
             public bool IsRequired;
             public bool IsSelected;
             public bool IsInstalled;
+            public string InstalledVersion;
+            public string InstalledSource;
         }
+
+        // Registry UPM của SE7EN: nguồn cài mặc định cho các package com.se7en.*
+        private const string DefaultRegistryUrl = "https://upm.se7engames.com";
+        private const string RegistryName = "SE7EN";
+        private const string RegistryScope = "com.se7en";
+        private const string PrefRegistryUrl = "Se7en.PackageHub.RegistryUrl";
+        private const string PrefUseGit = "Se7en.PackageHub.UseGit";
+        private string _registryUrl = DefaultRegistryUrl;
+        private bool _useGit;
+
+        private static string ManifestPath => Path.Combine(Application.dataPath, "..", "Packages", "manifest.json");
 
         private int _selectedTab = 0;
         private readonly string[] _tabTitles = new string[] { "📦 Packages", "🔌 Plugins" };
@@ -53,6 +66,8 @@ namespace Unity.Core.Editor.Tools
 
         private void OnEnable()
         {
+            _registryUrl = EditorPrefs.GetString(PrefRegistryUrl, DefaultRegistryUrl);
+            _useGit = EditorPrefs.GetBool(PrefUseGit, false);
             InitPackages();
             InitPlugins();
             RefreshInstalledStatus();
@@ -128,16 +143,34 @@ namespace Unity.Core.Editor.Tools
 
         private void RefreshInstalledStatus()
         {
-            string manifestPath = Path.Combine(Application.dataPath, "..", "Packages", "manifest.json");
+            string manifestPath = ManifestPath;
             if (!File.Exists(manifestPath)) return;
 
             string content = File.ReadAllText(manifestPath);
+
+            // Nguồn và version thật mà Package Manager đang dùng (registry, git, local...)
+            var registered = new Dictionary<string, UnityEditor.PackageManager.PackageInfo>();
+            foreach (var info in UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages())
+            {
+                if (info != null && !string.IsNullOrEmpty(info.name)) registered[info.name] = info;
+            }
+
             if (_packages != null)
             {
                 foreach (var pkg in _packages)
                 {
-                    pkg.IsInstalled = content.Contains(pkg.PackageId) || 
-                                     (!string.IsNullOrEmpty(pkg.RepoName) && content.Contains(pkg.RepoName));
+                    if (registered.TryGetValue(pkg.PackageId, out var info))
+                    {
+                        pkg.IsInstalled = true;
+                        pkg.InstalledVersion = info.version;
+                        pkg.InstalledSource = DescribeSource(info);
+                    }
+                    else
+                    {
+                        pkg.IsInstalled = content.Contains($"\"{pkg.PackageId}\"");
+                        pkg.InstalledVersion = null;
+                        pkg.InstalledSource = null;
+                    }
                 }
             }
 
@@ -156,7 +189,7 @@ namespace Unity.Core.Editor.Tools
         {
             EditorGUILayout.Space(10);
             GUILayout.Label("Unity Core - Modular Package & Plugin Hub", EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox("Quản lý, cài đặt và cập nhật các module package / plugins chuẩn UPM trực tiếp từ kho Git.", MessageType.Info);
+            EditorGUILayout.HelpBox("Quản lý, cài đặt và cập nhật các module package com.se7en.* từ registry UPM của SE7EN; plugins bên thứ 3 cài từ Git.", MessageType.Info);
 
             // Hiển thị trạng thái đang cập nhật nếu có
             if (!string.IsNullOrEmpty(_currentProcessingName) || (_updateQueue != null && _updateQueue.Count > 0))
@@ -182,7 +215,28 @@ namespace Unity.Core.Editor.Tools
         private void DrawPackagesTab()
         {
             EditorGUILayout.BeginVertical(EditorStyles.helpBox);
-            _gitOrgUrl = EditorGUILayout.TextField("GitHub Base URL:", _gitOrgUrl);
+            EditorGUI.BeginChangeCheck();
+            _useGit = EditorGUILayout.ToggleLeft("Cài từ Git thay vì registry UPM (dự phòng)", _useGit);
+            if (_useGit)
+            {
+                _gitOrgUrl = EditorGUILayout.TextField("GitHub Base URL:", _gitOrgUrl);
+            }
+            else
+            {
+                _registryUrl = EditorGUILayout.TextField("Registry URL:", _registryUrl);
+            }
+            if (EditorGUI.EndChangeCheck())
+            {
+                EditorPrefs.SetBool(PrefUseGit, _useGit);
+                EditorPrefs.SetString(PrefRegistryUrl, _registryUrl);
+            }
+
+            if (!_useGit && !HasRegistryAuth(_registryUrl))
+            {
+                EditorGUILayout.HelpBox(
+                    $"Chưa thấy token cho {_registryUrl} trong {UpmConfigPath}. Registry cần đăng nhập: chạy `npm login --registry {_registryUrl}` rồi thêm khối [npmAuth.\"{_registryUrl}\"] với token vào file đó.",
+                    MessageType.Warning);
+            }
             EditorGUILayout.EndVertical();
 
             EditorGUILayout.Space(8);
@@ -208,7 +262,7 @@ namespace Unity.Core.Editor.Tools
             }
 
             GUI.backgroundColor = new Color(0.35f, 0.75f, 1f);
-            if (GUILayout.Button("🔄 Cập Nhật Tất Cả Từ Git (Update All)", GUILayout.Height(35)))
+            if (GUILayout.Button("🔄 Cập Nhật Tất Cả (Update All)", GUILayout.Height(35)))
             {
                 UpdateAllInstalledPackages(_packages);
             }
@@ -299,19 +353,25 @@ namespace Unity.Core.Editor.Tools
             EditorGUILayout.LabelField(pkg.DisplayName, EditorStyles.boldLabel);
             EditorGUILayout.LabelField(pkg.Description, EditorStyles.wordWrappedMiniLabel);
             
-            string sourceUrl = GetGitUrl(pkg);
-            EditorGUILayout.LabelField($"Source: {sourceUrl}", EditorStyles.miniLabel);
+            if (!isPlugin && pkg.IsInstalled && !string.IsNullOrEmpty(pkg.InstalledSource))
+            {
+                EditorGUILayout.LabelField($"Đang dùng: {pkg.InstalledVersion} · {pkg.InstalledSource}", EditorStyles.miniLabel);
+            }
+            else
+            {
+                EditorGUILayout.LabelField($"Source: {DescribeInstallTarget(pkg, isPlugin)}", EditorStyles.miniLabel);
+            }
             EditorGUILayout.EndVertical();
 
             if (pkg.IsInstalled)
             {
                 GUILayout.Label("✓ Installed", EditorStyles.boldLabel, GUILayout.Width(75));
 
-                // Nút Cập nhật riêng từng package từ Git
+                // Nút cập nhật riêng từng package lên bản mới nhất của nguồn đang chọn
                 GUI.backgroundColor = new Color(0.4f, 0.8f, 1f);
                 if (GUILayout.Button("🔄 Reload", GUILayout.Width(65)))
                 {
-                    UpdatePackage(pkg);
+                    UpdatePackage(pkg, isPlugin);
                 }
                 GUI.backgroundColor = Color.white;
 
@@ -324,7 +384,7 @@ namespace Unity.Core.Editor.Tools
             {
                 if (GUILayout.Button("Install", GUILayout.Width(75)))
                 {
-                    InstallPackage(pkg);
+                    InstallPackage(pkg, isPlugin);
                 }
             }
 
@@ -343,24 +403,125 @@ namespace Unity.Core.Editor.Tools
             return $"{_gitOrgUrl.TrimEnd('/')}/{pkg.RepoName}".Trim();
         }
 
-        private void InstallPackage(PackageItemInfo pkg)
+        // Thứ truyền cho Client.Add: tên package (lấy bản mới nhất trên registry) hoặc Git URL.
+        private string GetInstallTarget(PackageItemInfo pkg, bool isPlugin)
         {
-            if (pkg == null) return;
-            string gitUrl = GetGitUrl(pkg);
-            InstallGitUrlDirectly(gitUrl, pkg.DisplayName);
+            if (pkg == null) return "";
+            if (isPlugin || _useGit || !string.IsNullOrEmpty(pkg.CustomGitUrl)) return GetGitUrl(pkg);
+            return pkg.PackageId;
         }
 
-        private void UpdatePackage(PackageItemInfo pkg)
+        private string DescribeInstallTarget(PackageItemInfo pkg, bool isPlugin)
         {
-            if (pkg == null) return;
-            string gitUrl = GetGitUrl(pkg);
-            Debug.Log($"[Unity Core Package Hub] 🔄 Đang tải phiên bản Git mới nhất cho: {pkg.DisplayName} ({gitUrl})...");
-            InstallGitUrlDirectly(gitUrl, pkg.DisplayName);
+            if (isPlugin || _useGit || !string.IsNullOrEmpty(pkg.CustomGitUrl)) return GetGitUrl(pkg);
+            return $"{_registryUrl.TrimEnd('/')} ({pkg.PackageId})";
+        }
+
+        private static string DescribeSource(UnityEditor.PackageManager.PackageInfo info)
+        {
+            switch (info.source)
+            {
+                case PackageSource.Registry:
+                    return info.registry != null ? $"Registry {info.registry.url}" : "Registry";
+                case PackageSource.Git:
+                    int at = info.packageId.IndexOf('@');
+                    return at >= 0 ? $"Git {info.packageId.Substring(at + 1)}" : "Git";
+                default:
+                    return info.source.ToString();
+            }
+        }
+
+        private static string UpmConfigPath
+        {
+            get
+            {
+                string custom = Environment.GetEnvironmentVariable("UPM_USER_CONFIG_FILE");
+                if (!string.IsNullOrEmpty(custom)) return custom;
+                return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".upmconfig.toml");
+            }
+        }
+
+        private static bool HasRegistryAuth(string registryUrl)
+        {
+            try
+            {
+                string path = UpmConfigPath;
+                return File.Exists(path) && File.ReadAllText(path).Contains(registryUrl.Trim().TrimEnd('/'));
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        // Thêm scoped registry SE7EN vào manifest.json nếu chưa có, để Unity tìm được com.se7en.* trên registry.
+        private bool EnsureScopedRegistry()
+        {
+            string manifestPath = ManifestPath;
+            if (!File.Exists(manifestPath)) return false;
+
+            string url = _registryUrl.Trim().TrimEnd('/');
+            string content = File.ReadAllText(manifestPath);
+            if (content.Contains($"\"{url}\"") || content.Contains($"\"{url}/\"")) return true;
+
+            string entry =
+                "    {\n" +
+                $"      \"name\": \"{RegistryName}\",\n" +
+                $"      \"url\": \"{url}\",\n" +
+                "      \"scopes\": [\n" +
+                $"        \"{RegistryScope}\"\n" +
+                "      ]\n" +
+                "    }";
+
+            int key = content.IndexOf("\"scopedRegistries\"", StringComparison.Ordinal);
+            if (key >= 0)
+            {
+                int bracket = content.IndexOf('[', key);
+                if (bracket < 0) return false;
+                int next = bracket + 1;
+                while (next < content.Length && char.IsWhiteSpace(content[next])) next++;
+                bool empty = next < content.Length && content[next] == ']';
+                content = content.Insert(bracket + 1, "\n" + entry + (empty ? "\n  " : ","));
+            }
+            else
+            {
+                int brace = content.IndexOf('{');
+                if (brace < 0) return false;
+                content = content.Insert(brace + 1, "\n  \"scopedRegistries\": [\n" + entry + "\n  ],");
+            }
+
+            File.WriteAllText(manifestPath, content);
+            Debug.Log($"[Unity Core Package Hub] Đã thêm scoped registry {RegistryName} ({url}, scope {RegistryScope}) vào manifest.json");
+            return true;
+        }
+
+        private bool PrepareSource(bool isPlugin)
+        {
+            if (isPlugin || _useGit) return true;
+            if (EnsureScopedRegistry()) return true;
+            Debug.LogError("[Unity Core Package Hub] ❌ Không thêm được scoped registry vào Packages/manifest.json");
+            return false;
+        }
+
+        private void InstallPackage(PackageItemInfo pkg, bool isPlugin)
+        {
+            if (pkg == null || !PrepareSource(isPlugin)) return;
+            InstallGitUrlDirectly(GetInstallTarget(pkg, isPlugin), pkg.DisplayName);
+        }
+
+        private void UpdatePackage(PackageItemInfo pkg, bool isPlugin)
+        {
+            if (pkg == null || !PrepareSource(isPlugin)) return;
+            string target = GetInstallTarget(pkg, isPlugin);
+            Debug.Log($"[Unity Core Package Hub] 🔄 Đang tải bản mới nhất cho: {pkg.DisplayName} ({DescribeInstallTarget(pkg, isPlugin)})...");
+            InstallGitUrlDirectly(target, pkg.DisplayName);
         }
 
         private void UpdateAllInstalledPackages(List<PackageItemInfo> list)
         {
             if (list == null) return;
+            bool isPlugin = list == _plugins;
+            if (!PrepareSource(isPlugin)) return;
 
             if (_updateQueue == null) _updateQueue = new Queue<string>();
             _updateQueue.Clear();
@@ -369,13 +530,13 @@ namespace Unity.Core.Editor.Tools
             {
                 if (pkg != null && pkg.IsInstalled)
                 {
-                    _updateQueue.Enqueue(GetGitUrl(pkg));
+                    _updateQueue.Enqueue(GetInstallTarget(pkg, isPlugin));
                 }
             }
 
             if (_updateQueue.Count > 0)
             {
-                Debug.Log($"[Unity Core Package Hub] 🔄 Bắt đầu cập nhật {_updateQueue.Count} packages đã cài đặt từ Git...");
+                Debug.Log($"[Unity Core Package Hub] 🔄 Bắt đầu cập nhật {_updateQueue.Count} packages đã cài đặt...");
                 ProcessNextInQueue();
             }
             else
@@ -391,7 +552,7 @@ namespace Unity.Core.Editor.Tools
                 _currentProcessingName = "";
                 RefreshInstalledStatus();
                 Repaint();
-                Debug.Log("[Unity Core Package Hub] ✅ Đã hoàn tất cập nhật tất cả package lên bản mới nhất từ Git!");
+                Debug.Log("[Unity Core Package Hub] ✅ Đã hoàn tất cập nhật tất cả package lên bản mới nhất!");
                 return;
             }
 
@@ -432,13 +593,20 @@ namespace Unity.Core.Editor.Tools
         private void InstallSelectedPackages(List<PackageItemInfo> list)
         {
             if (list == null) return;
+            bool isPlugin = list == _plugins;
+            if (!PrepareSource(isPlugin)) return;
+
+            // Client.Add chỉ chạy một yêu cầu một lúc: xếp hàng như Update All.
+            if (_updateQueue == null) _updateQueue = new Queue<string>();
+            _updateQueue.Clear();
             foreach (var pkg in list)
             {
                 if (pkg != null && pkg.IsSelected && !pkg.IsInstalled)
                 {
-                    InstallPackage(pkg);
+                    _updateQueue.Enqueue(GetInstallTarget(pkg, isPlugin));
                 }
             }
+            if (_updateQueue.Count > 0) ProcessNextInQueue();
         }
 
         private void ProgressCallback()

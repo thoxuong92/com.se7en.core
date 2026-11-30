@@ -51,7 +51,7 @@ Rồi thêm vào `Packages/manifest.json`:
     { "name": "SE7EN", "url": "https://upm.se7engames.com", "scopes": ["com.se7en"] }
   ],
   "dependencies": {
-    "com.se7en.core": "1.0.2"
+    "com.se7en.core": "1.0.3"
   }
 }
 ```
