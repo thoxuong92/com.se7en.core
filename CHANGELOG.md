@@ -2,6 +2,14 @@
 
 All notable changes to this package will be documented in this file.
 
+## [1.0.9] - 2026-11-30
+### Changed
+- Removing `com.se7en.firebase` now also offers Firebase Crashlytics, marked "(tuỳ chọn)". Plugin entries have a new `optionalFor` list: packages that can use the SDK without requiring it. The Hub never reports such an SDK as missing, but offers it for removal together with its package.
+
+### Fixed
+- Tab **Plugins**: an SDK that is installed only because another package depends on it (for example Firebase App when only Crashlytics is left) shows "do <package> cần" instead of **Remove** / **Update**. Unity cannot remove or update such a package on its own, so the old buttons failed.
+- The log line for a remove-only batch no longer prints an empty install list.
+
 ## [1.0.8] - 2026-11-30
 ### Added
 - Package Manager Hub: removing a package now asks whether to also remove the SDKs that only that package needs (SDKs listed in `manifest.json` whose `requiredBy` packages are no longer installed, for example Firebase App / Analytics / Remote Config when removing `com.se7en.firebase`). Choices: **Gỡ cả SDK** removes the package and those SDKs in one `Client.AddAndRemove` request, **Chỉ gỡ package** removes only the package, **Huỷ** does nothing. Optional SDKs (Crashlytics), SDKs another installed package still needs (EDM4U) and bundled SDKs (Adjust, AppsFlyer) are never offered.

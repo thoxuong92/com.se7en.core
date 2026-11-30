@@ -36,11 +36,17 @@ namespace Unity.Core.Editor.Tools
             public string note;
             public RegistryRef registry;
             public string[] requiredBy;
+            // Package dùng được SDK này nhưng không bắt buộc (ví dụ Crashlytics với com.se7en.firebase): không báo thiếu,
+            // nhưng vẫn được hỏi gỡ cùng khi gỡ package đó.
+            public string[] optionalFor;
 
             [NonSerialized] public bool isInstalled;
             [NonSerialized] public string installedVersion;
             [NonSerialized] public string installedSource;
             [NonSerialized] public bool missingForInstalledPackage;
+            // Khác null khi SDK không có dòng riêng trong manifest.json mà do package khác kéo vào (ví dụ Firebase App
+            // do Crashlytics cần): Unity không cho gỡ hay cập nhật riêng nó.
+            [NonSerialized] public string pulledInBy;
 
             public bool IsBundled => install == "bundled";
         }
@@ -113,7 +119,7 @@ namespace Unity.Core.Editor.Tools
                 new PluginEntry
                 {
                     id = "com.google.firebase.crashlytics", name = "Firebase Crashlytics", install = "registry", registry = se7en,
-                    requiredBy = new string[0],
+                    requiredBy = new string[0], optionalFor = new[] { "com.se7en.firebase" },
                     note = "Tuỳ chọn: gửi báo cáo crash lên Firebase. Chỉ cần cài, Crashlytics tự chạy khi Firebase App khởi tạo."
                 },
                 new PluginEntry
@@ -205,11 +211,13 @@ namespace Unity.Core.Editor.Tools
                     continue;
                 }
 
+                p.pulledInBy = null;
                 if (registered.TryGetValue(p.id, out var info))
                 {
                     p.isInstalled = true;
                     p.installedVersion = info.version;
                     p.installedSource = DescribeSource(info);
+                    if (!info.isDirectDependency) p.pulledInBy = FindDependents(p.id, registered);
                 }
                 else
                 {
@@ -244,10 +252,41 @@ namespace Unity.Core.Editor.Tools
             return false;
         }
 
-        private bool IsUpdatable(PluginEntry p) => !p.IsBundled && p.isInstalled && IsOlder(p.installedVersion, p.latest);
+        // SDK do package khác kéo vào thì phiên bản do package đó quyết định: không cập nhật riêng.
+        private bool IsUpdatable(PluginEntry p) =>
+            !p.IsBundled && p.isInstalled && p.pulledInBy == null && IsOlder(p.installedVersion, p.latest);
 
-        // SDK sẽ không còn ai cần khi gỡ packageId: SDK có dòng riêng trong manifest.json, được packageId cần, và
-        // không package nào khác trong requiredBy còn cài. SDK tuỳ chọn (requiredBy rỗng) và SDK đóng gói sẵn bị bỏ qua.
+        // Tên các package đang cài có khai id trong dependencies (ưu tiên tên SDK trong danh mục, ví dụ "Firebase Crashlytics").
+        private string FindDependents(string id, Dictionary<string, UnityEditor.PackageManager.PackageInfo> registered)
+        {
+            var names = new List<string>();
+            foreach (var info in registered.Values)
+            {
+                if (info == null || info.dependencies == null) continue;
+                foreach (var dep in info.dependencies)
+                {
+                    if (dep.name != id) continue;
+                    string name = string.IsNullOrEmpty(info.displayName) ? info.name : info.displayName;
+                    if (_pluginCatalog != null)
+                    {
+                        foreach (var c in _pluginCatalog)
+                        {
+                            if (c != null && c.id == info.name) { name = c.name; break; }
+                        }
+                    }
+                    if (!names.Contains(name)) names.Add(name);
+                    break;
+                }
+            }
+            return names.Count > 0 ? string.Join(", ", names) : "package khác";
+        }
+
+        private static bool ListsPackage(string[] owners, string packageId) =>
+            owners != null && Array.IndexOf(owners, packageId) >= 0;
+
+        // SDK sẽ không còn ai dùng khi gỡ packageId: SDK có dòng riêng trong manifest.json, nằm trong requiredBy hoặc
+        // optionalFor của packageId, và không package nào khác trong hai danh sách đó còn cài.
+        // SDK không gắn với package nào và SDK đóng gói sẵn bị bỏ qua.
         private List<PluginEntry> FindOrphanPlugins(string packageId)
         {
             var result = new List<PluginEntry>();
@@ -261,16 +300,21 @@ namespace Unity.Core.Editor.Tools
 
             foreach (var p in _pluginCatalog)
             {
-                if (p == null || p.IsBundled || p.requiredBy == null) continue;
-                if (Array.IndexOf(p.requiredBy, packageId) < 0) continue;
+                if (p == null || p.IsBundled) continue;
+                if (!ListsPackage(p.requiredBy, packageId) && !ListsPackage(p.optionalFor, packageId)) continue;
                 if (!direct.TryGetValue(p.id, out bool isDirect) || !isDirect) continue;
 
-                bool stillNeeded = false;
-                foreach (var owner in p.requiredBy)
+                bool stillUsed = false;
+                foreach (var owners in new[] { p.requiredBy, p.optionalFor })
                 {
-                    if (owner != packageId && direct.ContainsKey(owner)) { stillNeeded = true; break; }
+                    if (owners == null) continue;
+                    foreach (var owner in owners)
+                    {
+                        if (owner != packageId && direct.ContainsKey(owner)) { stillUsed = true; break; }
+                    }
+                    if (stillUsed) break;
                 }
-                if (!stillNeeded) result.Add(p);
+                if (!stillUsed) result.Add(p);
             }
             return result;
         }
@@ -357,6 +401,11 @@ namespace Unity.Core.Editor.Tools
                 string bundled = string.IsNullOrEmpty(p.bundled) ? "?" : p.bundled;
                 version = outdated ? $"{bundled} → {latest} (cập nhật repo)" : $"{bundled} · trong {p.bundledIn}";
             }
+            else if (p.isInstalled && p.pulledInBy != null)
+            {
+                icon = "✓";
+                version = $"{p.installedVersion} · do {p.pulledInBy} cần";
+            }
             else if (p.isInstalled)
             {
                 bool outdated = IsUpdatable(p);
@@ -376,7 +425,7 @@ namespace Unity.Core.Editor.Tools
             GUILayout.Label(version, EditorStyles.miniLabel);
 
             EditorGUI.BeginDisabledGroup(IsBusy || p.IsBundled);
-            if (p.IsBundled)
+            if (p.IsBundled || (p.isInstalled && p.pulledInBy != null))
             {
                 GUILayout.Space(74);
             }
@@ -404,7 +453,10 @@ namespace Unity.Core.Editor.Tools
             if (p.IsBundled) lines.Add("Đóng gói sẵn trong " + p.bundledIn);
             else if (!string.IsNullOrEmpty(p.installedSource)) lines.Add("Nguồn: " + p.installedSource);
             else if (p.registry != null) lines.Add("Registry: " + p.registry.url);
+            if (p.isInstalled && p.pulledInBy != null)
+                lines.Add($"Cài gián tiếp vì {p.pulledInBy} cần: gỡ {p.pulledInBy} trước thì SDK này tự được gỡ.");
             if (p.requiredBy != null && p.requiredBy.Length > 0) lines.Add("Cần cho: " + string.Join(", ", p.requiredBy));
+            if (p.optionalFor != null && p.optionalFor.Length > 0) lines.Add("Tuỳ chọn cho: " + string.Join(", ", p.optionalFor));
             if (!string.IsNullOrEmpty(p.note)) lines.Add(p.note);
             return string.Join("\n", lines);
         }

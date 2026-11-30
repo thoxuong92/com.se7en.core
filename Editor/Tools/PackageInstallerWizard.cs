@@ -437,8 +437,10 @@ namespace Unity.Core.Editor.Tools
             if (removes == null) removes = new List<string>();
             _currentProcessingName = label;
             _batchCount = targets.Count + removes.Count;
-            Debug.Log($"[Unity Core Package Hub] 🔄 Bắt đầu {label}: {string.Join(", ", targets)}" +
-                      (removes.Count > 0 ? $" | gỡ: {string.Join(", ", removes)}" : ""));
+            var parts = new List<string>();
+            if (targets.Count > 0) parts.Add("cài " + string.Join(", ", targets));
+            if (removes.Count > 0) parts.Add("gỡ " + string.Join(", ", removes));
+            Debug.Log($"[Unity Core Package Hub] 🔄 Bắt đầu {label}: {string.Join(" | ", parts)}");
             _batchRequest = Client.AddAndRemove(targets.Count > 0 ? targets.ToArray() : null,
                                                 removes.Count > 0 ? removes.ToArray() : null);
 
@@ -471,10 +473,14 @@ namespace Unity.Core.Editor.Tools
             if (orphans.Count > 0)
             {
                 var lines = new List<string>();
-                foreach (var p in orphans) lines.Add("• " + p.name);
+                foreach (var p in orphans)
+                {
+                    bool optional = p.requiredBy == null || Array.IndexOf(p.requiredBy, pkg.PackageId) < 0;
+                    lines.Add("• " + p.name + (optional ? " (tuỳ chọn)" : ""));
+                }
                 int choice = EditorUtility.DisplayDialogComplex(
                     "Gỡ " + pkg.DisplayName,
-                    $"Các SDK sau chỉ {idToRemove} cần, không package com.se7en.* nào khác đang dùng:\n\n{string.Join("\n", lines)}\n\nGỡ luôn các SDK này?",
+                    $"Các SDK sau chỉ {idToRemove} dùng, không package com.se7en.* nào khác đang dùng:\n\n{string.Join("\n", lines)}\n\nGỡ luôn các SDK này?",
                     "Gỡ cả SDK", "Huỷ", "Chỉ gỡ package");
                 if (choice == 1) return;
                 if (choice == 0)
