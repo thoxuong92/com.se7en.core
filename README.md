@@ -8,11 +8,11 @@ Framework nền tảng chuẩn hóa kiến trúc cho các dự án Unity (Mobile
 
 | Package | Tên Đầy Đủ | Chức Năng Chính | Git Repository |
 | :--- | :--- | :--- | :--- |
-| **`com.se7en.core`** | Unity Core Services Foundation | Service Registry, Event Bus, Secure Storage, Ads/Tracking/RemoteConfig Bridges | `https://github.com/thoxuong92/com.unity.core.git` |
-| **`com.se7en.firebase`** | Unity Firebase Service | Firebase Analytics, Remote Config Cloud Sync, OAuth2 Editor Tool | `https://github.com/thoxuong92/com.unity.firebase.git` |
-| **`com.se7en.applovin`** | Unity AppLovin MAX Service | AppLovin MAX Ads (Banner, Interstitial, Rewarded, App Open), ILRD Revenue | `https://github.com/thoxuong92/com.unity.applovin.git` |
-| **`com.se7en.adjust`** | Unity Adjust Service | Adjust SDK v5, Event Attribution, ILRD Ad Revenue Tracking | `https://github.com/thoxuong92/com.unity.adjust.git` |
-| **`com.se7en.appsflyer`** | Unity AppsFlyer Service | AppsFlyer SDK v6, Event Attribution, ILRD Ad Revenue Tracking | `https://github.com/thoxuong92/com.unity.appsflyer.git` |
+| **`com.se7en.core`** | Unity Core Services Foundation | Service Registry, Event Bus, Secure Storage, Ads/Tracking/RemoteConfig Bridges | `https://github.com/thoxuong92/com.se7en.core.git` |
+| **`com.se7en.firebase`** | Unity Firebase Service | Firebase Analytics, Remote Config Cloud Sync, OAuth2 Editor Tool | `https://github.com/thoxuong92/com.se7en.firebase.git` |
+| **`com.se7en.applovin`** | Unity AppLovin MAX Service | AppLovin MAX Ads (Banner, Interstitial, Rewarded, App Open), ILRD Revenue | `https://github.com/thoxuong92/com.se7en.applovin.git` |
+| **`com.se7en.adjust`** | Unity Adjust Service | Adjust SDK v5, Event Attribution, ILRD Ad Revenue Tracking | `https://github.com/thoxuong92/com.se7en.adjust.git` |
+| **`com.se7en.appsflyer`** | Unity AppsFlyer Service | AppsFlyer SDK v6, Event Attribution, ILRD Ad Revenue Tracking | `https://github.com/thoxuong92/com.se7en.appsflyer.git` |
 
 ---
 
@@ -28,11 +28,11 @@ Framework nền tảng chuẩn hóa kiến trúc cho các dự án Unity (Mobile
 ```json
 {
   "dependencies": {
-    "com.se7en.core": "https://github.com/thoxuong92/com.unity.core.git#v1.0.0",
-    "com.se7en.firebase": "https://github.com/thoxuong92/com.unity.firebase.git#v1.0.0",
-    "com.se7en.applovin": "https://github.com/thoxuong92/com.unity.applovin.git#v1.0.0",
-    "com.se7en.adjust": "https://github.com/thoxuong92/com.unity.adjust.git#v1.0.0",
-    "com.se7en.appsflyer": "https://github.com/thoxuong92/com.unity.appsflyer.git#v1.0.0"
+    "com.se7en.core": "https://github.com/thoxuong92/com.se7en.core.git#v1.0.0",
+    "com.se7en.firebase": "https://github.com/thoxuong92/com.se7en.firebase.git#v1.0.0",
+    "com.se7en.applovin": "https://github.com/thoxuong92/com.se7en.applovin.git#v1.0.0",
+    "com.se7en.adjust": "https://github.com/thoxuong92/com.se7en.adjust.git#v1.0.0",
+    "com.se7en.appsflyer": "https://github.com/thoxuong92/com.se7en.appsflyer.git#v1.0.0"
   }
 }
 ```
@@ -51,7 +51,7 @@ Rồi thêm vào `Packages/manifest.json`:
     { "name": "SE7EN", "url": "https://upm.se7engames.com", "scopes": ["com.se7en"] }
   ],
   "dependencies": {
-    "com.se7en.core": "1.0.1"
+    "com.se7en.core": "1.0.2"
   }
 }
 ```

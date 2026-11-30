@@ -184,7 +184,7 @@ namespace GameFramework
     /// <summary>
     /// Lớp Splash điều phối khởi động game dùng chung, kết nối Remote Config, AppOpen Ads và Scene transition.
     /// </summary>
-    [HelpURL("https://github.com/thoxuong92/com.unity.core")]
+    [HelpURL("https://github.com/thoxuong92/com.se7en.core")]
     public class Splash : Unity.Core.Boot.Splash
     {
     }

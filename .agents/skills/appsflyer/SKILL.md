@@ -2,17 +2,17 @@
 name: appsflyer
 description: >-
   Directs execution, code edits, and tools to the Unity AppsFlyer Service package located at E:\Clients\com.unity.appsflyer.
-  Activate this skill when the user types /appsflyer or asks to work on, inspect, modify, test, or manage com.unity.appsflyer.
+  Activate this skill when the user types /appsflyer or asks to work on, inspect, modify, test, or manage com.se7en.appsflyer.
 ---
 
 # Unity AppsFlyer Package Skill (/appsflyer)
 
-When this skill is activated (e.g. via `/appsflyer <request>`), you MUST focus all operations on the **`com.unity.appsflyer`** package.
+When this skill is activated (e.g. via `/appsflyer <request>`), you MUST focus all operations on the **`com.se7en.appsflyer`** package.
 
 ## Package Identity & Target Directory
 - **Target Directory**: `E:\Clients\com.unity.appsflyer`
-- **Package ID**: `com.unity.appsflyer`
-- **Git Repository**: `https://github.com/thoxuong92/com.unity.appsflyer.git`
+- **Package ID**: `com.se7en.appsflyer`
+- **Git Repository**: `https://github.com/thoxuong92/com.se7en.appsflyer.git`
 - **Main Assemblies**:
   - Runtime: `Unity.AppsFlyer` (`Runtime/Unity.AppsFlyer.asmdef` -> references `Unity.Core`, `AppsFlyer`)
   - Editor: `Unity.AppsFlyer.Editor` (`Editor/Unity.AppsFlyer.Editor.asmdef` -> references `Unity.Core`, `Unity.AppsFlyer`, `Unity.Core.Editor`, `AppsFlyer`, `AppsFlyer.Editor`)

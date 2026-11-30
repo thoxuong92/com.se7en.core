@@ -72,7 +72,7 @@ namespace Unity.Core.Editor.Tools
                     PackageId = "com.se7en.core",
                     DisplayName = "Unity Core Services Foundation",
                     Description = "Service Registry, Ads/Analytics/RemoteConfig/Tracking Interfaces & Splash Loading.",
-                    RepoName = "com.unity.core.git",
+                    RepoName = "com.se7en.core.git",
                     IsRequired = true,
                     IsSelected = true
                 },
@@ -81,7 +81,7 @@ namespace Unity.Core.Editor.Tools
                     PackageId = "com.se7en.firebase",
                     DisplayName = "Unity Firebase Service",
                     Description = "Firebase Analytics, Remote Config & OAuth2 Cloud Editor Sync Tooling.",
-                    RepoName = "com.unity.firebase.git",
+                    RepoName = "com.se7en.firebase.git",
                     IsSelected = true
                 },
                 new PackageItemInfo
@@ -89,7 +89,7 @@ namespace Unity.Core.Editor.Tools
                     PackageId = "com.se7en.applovin",
                     DisplayName = "Unity AppLovin MAX Mediation",
                     Description = "AppLovin MAX Mediation Ads Adapter với ILRD Impression-Level Revenue Tracking.",
-                    RepoName = "com.unity.applovin.git",
+                    RepoName = "com.se7en.applovin.git",
                     IsSelected = true
                 },
                 new PackageItemInfo
@@ -97,7 +97,7 @@ namespace Unity.Core.Editor.Tools
                     PackageId = "com.se7en.adjust",
                     DisplayName = "Unity Adjust MMP Service",
                     Description = "Adjust Attribution, Deep Linking, SKAdNetwork & In-App Event Tracking.",
-                    RepoName = "com.unity.adjust.git",
+                    RepoName = "com.se7en.adjust.git",
                     IsSelected = false
                 },
                 new PackageItemInfo
@@ -105,7 +105,7 @@ namespace Unity.Core.Editor.Tools
                     PackageId = "com.se7en.appsflyer",
                     DisplayName = "Unity AppsFlyer MMP Service",
                     Description = "AppsFlyer Attribution, In-App Analytics & Ad Revenue Attribution.",
-                    RepoName = "com.unity.appsflyer.git",
+                    RepoName = "com.se7en.appsflyer.git",
                     IsSelected = false
                 }
             };

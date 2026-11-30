@@ -1,6 +1,6 @@
 {
   "name": "com.se7en.core",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "displayName": "Unity Core Services Foundation",
   "description": "Modular, decoupled core foundation for integrating 3rd-party services (Firebase, Adjust, AppsFlyer, AppLovin MAX) with unified Service Registry, Ads/Analytics/RemoteConfig/Tracking interfaces, Safe Area, and Splash Bootstrapping.",
   "unity": "2021.3",
@@ -24,7 +24,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/thoxuong92/com.unity.core.git"
+    "url": "https://github.com/thoxuong92/com.se7en.core.git"
   },
   "dependencies": {},
   "samples": [

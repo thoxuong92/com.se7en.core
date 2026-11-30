@@ -2,17 +2,17 @@
 name: adjust
 description: >-
   Directs execution, code edits, and tools to the Unity Adjust Service package located at E:\Clients\com.unity.adjust.
-  Activate this skill when the user types /adjust or asks to work on, inspect, modify, test, or manage com.unity.adjust.
+  Activate this skill when the user types /adjust or asks to work on, inspect, modify, test, or manage com.se7en.adjust.
 ---
 
 # Unity Adjust Package Skill (/adjust)
 
-When this skill is activated (e.g. via `/adjust <request>`), you MUST focus all operations on the **`com.unity.adjust`** package.
+When this skill is activated (e.g. via `/adjust <request>`), you MUST focus all operations on the **`com.se7en.adjust`** package.
 
 ## Package Identity & Target Directory
 - **Target Directory**: `E:\Clients\com.unity.adjust`
-- **Package ID**: `com.unity.adjust`
-- **Git Repository**: `https://github.com/thoxuong92/com.unity.adjust.git`
+- **Package ID**: `com.se7en.adjust`
+- **Git Repository**: `https://github.com/thoxuong92/com.se7en.adjust.git`
 - **Main Assemblies**:
   - Runtime: `Unity.Adjust` (`Runtime/Unity.Adjust.asmdef` -> references `Unity.Core`, `AdjustSdk.Scripts`)
   - Editor: `Unity.Adjust.Editor` (`Editor/Unity.Adjust.Editor.asmdef` -> references `Unity.Core`, `Unity.Adjust`, `Unity.Core.Editor`, `AdjustSdk.Scripts`, `AdjustSdk.Editor`)

@@ -2,17 +2,17 @@
 name: firebase
 description: >-
   Directs execution, code edits, and tools to the Unity Firebase Service package located at E:\Clients\com.unity.firebase.
-  Activate this skill when the user types /firebase or asks to work on, inspect, modify, test, or manage com.unity.firebase.
+  Activate this skill when the user types /firebase or asks to work on, inspect, modify, test, or manage com.se7en.firebase.
 ---
 
 # Unity Firebase Package Skill (/firebase)
 
-When this skill is activated (e.g. via `/firebase <request>`), you MUST focus all operations on the **`com.unity.firebase`** package.
+When this skill is activated (e.g. via `/firebase <request>`), you MUST focus all operations on the **`com.se7en.firebase`** package.
 
 ## Package Identity & Target Directory
 - **Target Directory**: `E:\Clients\com.unity.firebase`
-- **Package ID**: `com.unity.firebase`
-- **Git Repository**: `https://github.com/thoxuong92/com.unity.firebase.git`
+- **Package ID**: `com.se7en.firebase`
+- **Git Repository**: `https://github.com/thoxuong92/com.se7en.firebase.git`
 - **Main Assemblies**:
   - Runtime: `Unity.Firebase` (`Runtime/Unity.Firebase.asmdef` -> references `Unity.Core`)
   - Editor: `Unity.Firebase.Editor` (`Editor/Unity.Firebase.Editor.asmdef` -> references `Unity.Core`, `Unity.Firebase`, `Unity.Core.Editor`)

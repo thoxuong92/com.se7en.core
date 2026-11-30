@@ -2,17 +2,17 @@
 name: applovin
 description: >-
   Directs execution, code edits, and tools to the Unity AppLovin MAX Service package located at E:\Clients\com.unity.applovin.
-  Activate this skill when the user types /applovin or asks to work on, inspect, modify, test, or manage com.unity.applovin.
+  Activate this skill when the user types /applovin or asks to work on, inspect, modify, test, or manage com.se7en.applovin.
 ---
 
 # Unity AppLovin MAX Package Skill (/applovin)
 
-When this skill is activated (e.g. via `/applovin <request>`), you MUST focus all operations on the **`com.unity.applovin`** package.
+When this skill is activated (e.g. via `/applovin <request>`), you MUST focus all operations on the **`com.se7en.applovin`** package.
 
 ## Package Identity & Target Directory
 - **Target Directory**: `E:\Clients\com.unity.applovin`
-- **Package ID**: `com.unity.applovin`
-- **Git Repository**: `https://github.com/thoxuong92/com.unity.applovin.git`
+- **Package ID**: `com.se7en.applovin`
+- **Git Repository**: `https://github.com/thoxuong92/com.se7en.applovin.git`
 - **Main Assemblies**:
   - Runtime: `Unity.AppLovin` (`Runtime/Unity.AppLovin.asmdef` -> references `Unity.Core`)
   - Editor: `Unity.AppLovin.Editor` (`Editor/Unity.AppLovin.Editor.asmdef` -> references `Unity.Core`, `Unity.AppLovin`, `Unity.Core.Editor`)

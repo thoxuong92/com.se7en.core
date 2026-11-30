@@ -16,7 +16,7 @@ namespace Unity.Core.Boot
     /// kiểm tra kết nối mạng và kích hoạt Banner khi hoàn tất.
     /// Không sử dụng Singleton, không scan Assembly, không Find Object.
     /// </summary>
-    [HelpURL("https://github.com/thoxuong92/com.unity.core")]
+    [HelpURL("https://github.com/thoxuong92/com.se7en.core")]
     public class Splash : MonoBehaviour
     {
         /// <summary>
