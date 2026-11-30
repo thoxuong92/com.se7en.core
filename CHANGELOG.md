@@ -2,6 +2,10 @@
 
 All notable changes to this package will be documented in this file.
 
+## [1.0.10] - 2026-11-30
+### Changed
+- `author.name` is now `SE7EN` (was `joukyuu`), so Unity Package Manager lists the package under "Packages - SE7EN".
+
 ## [1.0.9] - 2026-11-30
 ### Changed
 - Removing `com.se7en.firebase` now also offers Firebase Crashlytics, marked "(tuỳ chọn)". Plugin entries have a new `optionalFor` list: packages that can use the SDK without requiring it. The Hub never reports such an SDK as missing, but offers it for removal together with its package.
