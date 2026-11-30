@@ -1,0 +1,11 @@
+# Có file này thì npm không đọc .gitignore nữa, nên các mục build cũng ghi lại ở đây.
+.agents/
+.github/
+.git/
+.vs/
+[Bb]in/
+[Oo]bj/
+*.suo
+*.user
+*.pdb
+Thumbs.db
