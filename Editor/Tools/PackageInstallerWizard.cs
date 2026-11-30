@@ -59,9 +59,6 @@ namespace Unity.Core.Editor.Tools
         [NonSerialized] private int _batchCount;
         [NonSerialized] private string _currentProcessingName = "";
 
-        // Cài đặt Plugin Custom
-        private string _customPluginName = "";
-        private string _customPluginGitUrl = "https://github.com/thoxuong92/";
 
         [MenuItem("Unity Core/Package Manager Hub", false, 1)]
         public static void ShowWindow()

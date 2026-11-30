@@ -2,6 +2,13 @@
 
 All notable changes to this package will be documented in this file.
 
+## [1.0.6] - 2026-11-30
+### Changed
+- Package Manager Hub, tab **Plugins**: each SDK takes one row (status ✓ / ⚠ / –, version, button). The package id, source, the packages that need it and the note moved into the tooltip on the SDK name. The header is one line with **Kiểm tra lại**; the n8n webhook field is gone (the URL stays in EditorPrefs `Se7en.PackageHub.VersionsUrl`).
+
+### Removed
+- The "Cài Plugin Khác Từ Git URL" form.
+
 ## [1.0.5] - 2026-11-30
 ### Changed
 - Package Manager Hub, tab **Plugins**: lists the native SDKs the `com.se7en.*` packages need (EDM4U, AppLovin MAX, Firebase App / Analytics / Remote Config, and the Adjust / AppsFlyer SDKs bundled in their packages) with installed and latest versions. Latest versions come from the n8n workflow "SE7EN Packages · Kiểm tra version SDK" (webhook `https://n8n.se7engames.com/webhook/se7en-plugin-versions`), with a built-in list when n8n is unreachable.

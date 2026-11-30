@@ -126,7 +126,7 @@ namespace Unity.Core.Editor.Tools
         private void FetchPluginVersions()
         {
             if (_catalogRequest != null || string.IsNullOrEmpty(_versionsUrl)) return;
-            _catalogStatus = "Đang hỏi version mới nhất từ n8n...";
+            _catalogStatus = "Đang kiểm tra...";
             _catalogRequest = UnityWebRequest.Get(_versionsUrl);
             _catalogRequest.timeout = 60;
             var op = _catalogRequest.SendWebRequest();
@@ -147,22 +147,22 @@ namespace Unity.Core.Editor.Tools
                     {
                         _pluginCatalog = new List<PluginEntry>(report.plugins);
                         int errorCount = report.errors != null ? report.errors.Length : 0;
-                        _catalogStatus = $"Version mới nhất kiểm tra lúc {FormatLocalTime(report.generatedAt)}" +
-                                         (errorCount > 0 ? $" ({errorCount} nguồn không đọc được)." : ".");
+                        _catalogStatus = $"Kiểm tra lúc {FormatLocalTime(report.generatedAt)}" +
+                                         (errorCount > 0 ? $" ({errorCount} nguồn lỗi)" : "");
                     }
                     else
                     {
-                        _catalogStatus = "n8n trả về dữ liệu rỗng: đang dùng danh sách mặc định.";
+                        _catalogStatus = "n8n trả về rỗng.";
                     }
                 }
                 else
                 {
-                    _catalogStatus = $"Không hỏi được n8n ({req.error}): đang dùng danh sách mặc định, chưa có version mới nhất.";
+                    _catalogStatus = $"Không hỏi được n8n: {req.error}";
                 }
             }
             catch (Exception ex)
             {
-                _catalogStatus = $"Không đọc được dữ liệu từ n8n ({ex.Message}): đang dùng danh sách mặc định.";
+                _catalogStatus = $"Dữ liệu n8n lỗi: {ex.Message}";
             }
             finally
             {
@@ -240,27 +240,6 @@ namespace Unity.Core.Editor.Tools
 
         private void DrawPluginsTab()
         {
-            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
-            GUILayout.Label("SDK gốc cho các package com.se7en.*", EditorStyles.boldLabel);
-            EditorGUILayout.LabelField(
-                "Version mới nhất do n8n kiểm tra (mỗi sáng 8:00, và mỗi lần bấm Kiểm tra lại). Install/Update cài từ registry chính thức của từng SDK; Firebase cài từ registry SE7EN.",
-                EditorStyles.wordWrappedMiniLabel);
-
-            EditorGUILayout.BeginHorizontal();
-            EditorGUILayout.LabelField(_catalogStatus, EditorStyles.wordWrappedMiniLabel);
-            EditorGUI.BeginDisabledGroup(_catalogRequest != null);
-            if (GUILayout.Button("🔄 Kiểm tra lại", GUILayout.Width(110)))
-            {
-                FetchPluginVersions();
-            }
-            EditorGUI.EndDisabledGroup();
-            EditorGUILayout.EndHorizontal();
-
-            EditorGUI.BeginChangeCheck();
-            _versionsUrl = EditorGUILayout.TextField("Webhook n8n:", _versionsUrl);
-            if (EditorGUI.EndChangeCheck()) EditorPrefs.SetString(PrefVersionsUrl, _versionsUrl);
-            EditorGUILayout.EndVertical();
-
             var missing = new List<PluginEntry>();
             var updatable = new List<PluginEntry>();
             if (_pluginCatalog != null)
@@ -273,15 +252,23 @@ namespace Unity.Core.Editor.Tools
                 }
             }
 
+            EditorGUILayout.BeginHorizontal();
+            EditorGUILayout.LabelField(_catalogStatus, EditorStyles.miniLabel);
+            EditorGUI.BeginDisabledGroup(_catalogRequest != null);
+            if (GUILayout.Button(new GUIContent("🔄 Kiểm tra lại", "Hỏi lại version mới nhất (n8n)"), GUILayout.Width(110)))
+            {
+                FetchPluginVersions();
+            }
+            EditorGUI.EndDisabledGroup();
+            EditorGUILayout.EndHorizontal();
+
             if (missing.Count > 0)
             {
-                var names = new List<string>();
-                foreach (var p in missing) names.Add(p.name);
-                EditorGUILayout.HelpBox($"Các package đã cài đang thiếu {missing.Count} SDK: {string.Join(", ", names)}. Thiếu SDK thì package chạy bằng bản giả lập (mock) và bản build thiếu thư viện native.", MessageType.Warning);
+                EditorGUILayout.HelpBox($"Thiếu {missing.Count} SDK cho package đã cài.", MessageType.Warning);
             }
 
-            EditorGUILayout.Space(4);
-            _pluginScroll = EditorGUILayout.BeginScrollView(_pluginScroll, GUILayout.Height(300));
+            EditorGUILayout.Space(2);
+            _pluginScroll = EditorGUILayout.BeginScrollView(_pluginScroll, EditorStyles.helpBox, GUILayout.MaxHeight(320));
             if (_pluginCatalog != null)
             {
                 foreach (var p in _pluginCatalog)
@@ -316,82 +303,73 @@ namespace Unity.Core.Editor.Tools
             }
             EditorGUI.EndDisabledGroup();
             EditorGUILayout.EndHorizontal();
-
-            EditorGUILayout.Space(8);
-            // Form cài plugin tuỳ ý từ Git URL
-            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
-            GUILayout.Label("➕ Cài Plugin Khác Từ Git URL", EditorStyles.boldLabel);
-            _customPluginName = EditorGUILayout.TextField("Tên Plugin (Tùy chọn):", _customPluginName);
-            _customPluginGitUrl = EditorGUILayout.TextField("Git URL:", _customPluginGitUrl);
-            EditorGUI.BeginDisabledGroup(string.IsNullOrEmpty(_customPluginGitUrl) || _customPluginGitUrl == "https://github.com/thoxuong92/" || IsBusy);
-            if (GUILayout.Button("⚡ Cài Đặt Plugin Qua Git URL Này", GUILayout.Height(26)))
-            {
-                InstallGitUrlDirectly(_customPluginGitUrl, string.IsNullOrEmpty(_customPluginName) ? null : _customPluginName);
-            }
-            EditorGUI.EndDisabledGroup();
-            EditorGUILayout.EndVertical();
         }
 
+        // Một dòng cho mỗi SDK: trạng thái, tên, version, nút. Chi tiết (id, nguồn, package cần nó, ghi chú) nằm trong tooltip.
         private void DrawPluginEntry(PluginEntry p)
         {
             if (p == null) return;
 
-            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
-            EditorGUILayout.BeginHorizontal();
-
-            EditorGUILayout.BeginVertical();
-            EditorGUILayout.LabelField($"{p.name}   ({p.id})", EditorStyles.boldLabel);
-
             string latest = string.IsNullOrEmpty(p.latest) ? "?" : p.latest;
+            string icon;
+            string version;
             if (p.IsBundled)
             {
+                bool outdated = p.bundledOutdated || IsOlder(p.bundled, p.latest);
+                icon = !p.isInstalled ? "–" : (outdated ? "⚠" : "✓");
                 string bundled = string.IsNullOrEmpty(p.bundled) ? "?" : p.bundled;
-                string state = p.bundledOutdated || IsOlder(p.bundled, p.latest) ? "  ⚠ có bản mới: cập nhật SDK trong repo " + p.bundledIn : "  ✓ mới nhất";
-                EditorGUILayout.LabelField($"Đóng gói sẵn trong {p.bundledIn}: {bundled} · Mới nhất: {latest}{state}", EditorStyles.miniLabel);
+                version = outdated ? $"{bundled} → {latest} (cập nhật repo)" : $"{bundled} · trong {p.bundledIn}";
             }
             else if (p.isInstalled)
             {
-                string state = IsUpdatable(p) ? "  ⚠ có bản mới" : (string.IsNullOrEmpty(p.latest) ? "" : "  ✓ mới nhất");
-                EditorGUILayout.LabelField($"Đang dùng: {p.installedVersion} · Mới nhất: {latest}{state}", EditorStyles.miniLabel);
-                if (!string.IsNullOrEmpty(p.installedSource)) EditorGUILayout.LabelField($"Nguồn: {p.installedSource}", EditorStyles.miniLabel);
+                bool outdated = IsUpdatable(p);
+                icon = outdated ? "⚠" : "✓";
+                version = outdated ? $"{p.installedVersion} → {latest}" : p.installedVersion;
             }
             else
             {
-                string from = p.registry != null ? p.registry.url : "?";
-                EditorGUILayout.LabelField($"Chưa cài · Mới nhất: {latest} · Nguồn: {from}", EditorStyles.miniLabel);
+                icon = p.missingForInstalledPackage ? "⚠" : "–";
+                version = p.missingForInstalledPackage ? $"thiếu · {latest}" : $"chưa cài · {latest}";
             }
 
-            if (p.requiredBy != null && p.requiredBy.Length > 0)
+            EditorGUILayout.BeginHorizontal();
+            GUILayout.Label(icon, GUILayout.Width(18));
+            GUILayout.Label(new GUIContent(p.name, PluginTooltip(p)), GUILayout.MinWidth(120));
+            GUILayout.FlexibleSpace();
+            GUILayout.Label(version, EditorStyles.miniLabel);
+
+            EditorGUI.BeginDisabledGroup(IsBusy || p.IsBundled);
+            if (p.IsBundled)
             {
-                string owners = "Cần cho: " + string.Join(", ", p.requiredBy);
-                if (p.missingForInstalledPackage) owners += "  ⚠ package đã cài nhưng thiếu SDK này";
-                EditorGUILayout.LabelField(owners, p.missingForInstalledPackage ? EditorStyles.miniBoldLabel : EditorStyles.miniLabel);
+                GUILayout.Space(74);
             }
-            if (!string.IsNullOrEmpty(p.note)) EditorGUILayout.LabelField(p.note, EditorStyles.wordWrappedMiniLabel);
-            EditorGUILayout.EndVertical();
-
-            if (!p.IsBundled)
+            else if (!p.isInstalled)
             {
-                EditorGUI.BeginDisabledGroup(IsBusy);
-                if (!p.isInstalled)
-                {
-                    if (GUILayout.Button("Install", GUILayout.Width(75))) InstallPlugins(new List<PluginEntry> { p }, "cài " + p.name);
-                }
-                else
-                {
-                    EditorGUI.BeginDisabledGroup(!IsUpdatable(p));
-                    GUI.backgroundColor = new Color(0.4f, 0.8f, 1f);
-                    if (GUILayout.Button("Update", GUILayout.Width(65))) InstallPlugins(new List<PluginEntry> { p }, "cập nhật " + p.name);
-                    GUI.backgroundColor = Color.white;
-                    EditorGUI.EndDisabledGroup();
-                    if (GUILayout.Button("Remove", GUILayout.Width(65))) RemovePlugin(p);
-                }
-                EditorGUI.EndDisabledGroup();
+                if (GUILayout.Button("Install", GUILayout.Width(70))) InstallPlugins(new List<PluginEntry> { p }, "cài " + p.name);
             }
-
+            else if (IsUpdatable(p))
+            {
+                GUI.backgroundColor = new Color(0.4f, 0.8f, 1f);
+                if (GUILayout.Button("Update", GUILayout.Width(70))) InstallPlugins(new List<PluginEntry> { p }, "cập nhật " + p.name);
+                GUI.backgroundColor = Color.white;
+            }
+            else
+            {
+                if (GUILayout.Button("Remove", GUILayout.Width(70))) RemovePlugin(p);
+            }
+            EditorGUI.EndDisabledGroup();
             EditorGUILayout.EndHorizontal();
-            EditorGUILayout.EndVertical();
-            EditorGUILayout.Space(3);
+        }
+
+        private static string PluginTooltip(PluginEntry p)
+        {
+            var lines = new List<string> { p.id };
+            if (p.IsBundled) lines.Add("Đóng gói sẵn trong " + p.bundledIn);
+            else if (!string.IsNullOrEmpty(p.installedSource)) lines.Add("Nguồn: " + p.installedSource);
+            else if (p.registry != null) lines.Add("Registry: " + p.registry.url);
+            if (p.requiredBy != null && p.requiredBy.Length > 0) lines.Add("Cần cho: " + string.Join(", ", p.requiredBy));
+            if (!string.IsNullOrEmpty(p.note)) lines.Add(p.note);
+            return string.Join("\n", lines);
         }
 
         // Tên truyền cho Client.Add: id@latest với registry công khai; riêng registry SE7EN thì để Unity tự lấy bản
