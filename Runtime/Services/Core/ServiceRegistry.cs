@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using UnityEngine;
 using Unity.Core.Logging;
 
 namespace Unity.Core.Services
@@ -16,17 +17,39 @@ namespace Unity.Core.Services
         public static event Action<Type, IService> OnServiceRegistered;
         public static event Action<Type> OnServiceUnregistered;
 
+        // Khi tắt domain reload, service của lần Play trước vẫn nằm trong biến static: dừng và bỏ chúng đi, nếu không
+        // lần Play sau mọi package đăng ký lại sẽ bị coi là "ghi đè".
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetState()
+        {
+            ShutdownAll();
+        }
+
         /// <summary>
-        /// Đăng ký một service instance vào registry.
+        /// Đăng ký một service instance vào registry và gọi Initialize() của nó. Đây là chỗ duy nhất khởi tạo
+        /// service: các cổng như AdsService / RemoteConfigService không tự gọi Initialize() nữa.
         /// </summary>
         public static T Register<T>(T service) where T : class, IService
         {
             var type = typeof(T);
-            if (Services.ContainsKey(type))
+            if (Services.TryGetValue(type, out var existing))
             {
-                AppLogger.LogWarning($"[ServiceRegistry] Service kiểu {type.Name} đã tồn tại. Đang ghi đè.");
-                Services[type].Shutdown();
+                if (ReferenceEquals(existing, service)) return service;
+
+                AppLogger.LogWarning($"[ServiceRegistry] Service kiểu {type.Name} đã tồn tại ({existing.GetType().Name}). Ghi đè bằng {service.GetType().Name}.");
+                try
+                {
+                    existing.Shutdown();
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.LogError($"[ServiceRegistry] Lỗi Shutdown service cũ: {ex.Message}");
+                }
+
                 Services[type] = service;
+                int index = ServiceOrder.IndexOf(existing);
+                if (index >= 0) ServiceOrder[index] = service;
+                else ServiceOrder.Add(service);
             }
             else
             {

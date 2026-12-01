@@ -18,7 +18,7 @@ Kiến trúc **Dịch vụ Cắm-Rút Độc Lập (Pluggable Service Bridge & N
   │  (Tự động Mock / Fallback an toàn khi chưa có SDK)    │
   └─────┬─────────────────────────────────────────────────┘
         │
-        ├── Khi CHƯA cài SDK: Tự động Mock (In log Console, trả reward giả lập)
+        ├── Khi CHƯA cài SDK: Tự động Mock (In log Console; trả reward giả lập trong Editor và development build)
         │
         └── Khi CÀI SDK (Max/Firebase...): Tự động định tuyến sang SDK thật
 ```
@@ -35,9 +35,13 @@ Unity.Core/Runtime/Services/
 │   └── ServiceType.cs               // Enum các loại SDK bên thứ 3
 ├── Ads/
 │   ├── IAdsService.cs               // Giao diện chuẩn cho Quảng cáo
+│   ├── IAdsServiceExtended.cs       // Mở rộng: lý do lỗi, displayed / clicked, MREC, trạng thái từng loại
 │   ├── AdsService.cs                // Cổng gọi Ads (có sẵn Mock Provider tự động trả thưởng khi test)
 │   └── Models/
 │       ├── AdsSettings.cs           // Cấu hình tần suất, giãn cách quảng cáo
+│       ├── AdEnums.cs               // AdType, AdShowFailReason, AdState, AdPosition
+│       ├── AdShowListener.cs        // Callback provider gọi lại khi hiện quảng cáo; BannerOptions
+│       ├── AdEventNames.cs          // Tên các event show_*_ads AdsService tự gửi
 │       └── AdRevenueInfo.cs         // Dữ liệu doanh thu quảng cáo (Impression-level Revenue)
 ├── Analytics/
 │   ├── IAnalyticsProvider.cs        // Giao diện chuẩn cho Analytics
@@ -64,7 +68,7 @@ public class RevivePopup : MonoBehaviour
 {
     public void OnWatchAdsClicked()
     {
-        // Khi chưa cài SDK: Tự động gọi callback(true) và in log Console
+        // Khi chưa cài SDK: gọi callback(true) trong Editor / development build, callback(false) ở bản release
         // Khi đã cài SDK (MAX/AdMob): Hiển thị video quảng cáo thật
         AdsService.ShowRewarded("revive_hero", (isSuccess) =>
         {
@@ -154,3 +158,23 @@ public class MaxAdsAdapter : IAdsService
 }
 ```
 *(Code gameplay và UI của bạn **không cần sửa một dòng nào**!)*
+
+---
+
+### 5. Viết Provider Quảng Cáo Đầy Đủ (`IAdsServiceExtended`)
+
+Provider chỉ cài `IAdsService` vẫn chạy được, nhưng `AdsService` không biết quảng cáo có lên màn hình hay không (nó coi như đã hiện ngay lúc gọi) và không có MREC. Cài `IAdsServiceExtended` để có đủ:
+
+```csharp
+public void ShowFullscreen(AdType type, string placement, AdShowListener listener)
+{
+    if (!IsReady(type)) { listener.Failed?.Invoke(AdShowFailReason.NotReady, null); return; }
+    // Gọi SDK hiển thị, rồi trong các callback của SDK:
+    //   quảng cáo lên màn hình  → listener.Displayed()
+    //   người chơi bấm          → listener.Clicked()
+    //   SDK báo lỗi hiển thị    → listener.Failed(AdShowFailReason.DisplayFailed, message)
+    //   quảng cáo đóng          → listener.Closed(earned)   // earned chỉ có nghĩa với rewarded
+}
+```
+
+Quy ước: gọi đúng một trong hai nhánh `Failed` hoặc `Displayed` rồi `Closed`, mỗi cái một lần. `Initialize()` chỉ được `ServiceRegistry` gọi, đúng một lần cho mỗi lần đăng ký.

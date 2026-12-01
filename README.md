@@ -206,10 +206,42 @@ public class AdsExample : MonoBehaviour
 > API.Get<GameAds>().ShowRewarded("placement", success => { ... });
 > ```
 
+#### Lý do lỗi, trạng thái, MREC và event quảng cáo (từ 1.1.0)
+
+```csharp
+// Biết vì sao quảng cáo không hiện, để báo đúng cho người chơi. Callback thường (earned) vẫn luôn được gọi đúng một lần.
+AdsService.ShowRewarded("revive_player",
+    earned => { if (earned) Revive(); },
+    reason => ShowToast(reason == AdShowFailReason.NoInternet ? "Kiểm tra kết nối mạng" : "Chưa có quảng cáo, thử lại sau"),
+    () => PauseMusic());                                   // quảng cáo đã lên màn hình
+
+// Trạng thái để vẽ nút: Disabled / Loading / Ready / Showing.
+rewardButton.interactable = AdsService.GetAdState(AdType.Rewarded) == AdState.Ready;
+
+// MREC trong popup (provider phải hỗ trợ, vd. com.se7en.applovin 1.1.0 có khoá "MREC").
+AdsService.ShowMrec("daily_gifts", AdPosition.BottomCenter);
+AdsService.HideMrec();
+```
+
+| `AdShowFailReason` | Khi nào |
+|---|---|
+| `AdsDisabled` | Quảng cáo (hoặc loại này) đang tắt trong `AdsService.Settings` |
+| `RemoveAds` | Người chơi đã mua bỏ quảng cáo (không áp dụng cho rewarded) |
+| `NotInitialized` | SDK chưa khởi tạo xong |
+| `NotReady` / `NoInternet` | Chưa có quảng cáo / chưa có và máy đang mất mạng |
+| `AlreadyShowing` | Một quảng cáo toàn màn hình khác đang hiện |
+| `Cooldown` | Chưa hết thời gian chờ (interstitial, app open) |
+| `DailyCapReached` | Hết `MaxRewardedPerDay` lượt rewarded trong ngày |
+| `DisplayFailed` | SDK báo lỗi khi hiển thị |
+
+- **`MaxRewardedPerDay` đếm theo ngày** trên thiết bị và lưu qua PlayerPrefs (`AdsService.RewardedCountToday`), tắt app mở lại vẫn tính tiếp. `SessionRewardedCount` vẫn là số lượt trong phiên.
+- **Lượt hiển thị và thời gian chờ chỉ tính khi quảng cáo thật sự lên màn hình**; quảng cáo lỗi không làm lượt sau bị chặn.
+- **Event quảng cáo**: `AdsService` tự gửi qua `AnalyticsService` các event `show_interstitial_ads`, `show_rewarded_ads`, `show_aoa_ads` (lượt được phép hiện, kể cả khi chưa có quảng cáo), bản `_success` (đã lên màn hình) và `_click`, mỗi event kèm tham số `placement`. Đổi tên trong `AdEventNames`; game đã tự gửi các event này thì đặt `AdsService.Settings.LogAdEvents = false`.
+- **Chưa cài package quảng cáo**: provider giả lập chỉ "hiện" quảng cáo và trả thưởng rewarded trong Editor và development build. Ở bản release mọi `CanShow*` là `false`.
+
 ---
 
 ### 2. Đo Lường & Tracking Doanh Thu (Tracking Service)
-
 Dịch vụ `TrackingService` đóng vai trò là Hub phát sóng (Broadcaster). Khi gọi lệnh track, dữ liệu sẽ tự động được gửi đồng thời tới toàn bộ các provider đang kích hoạt trong dự án (**Adjust**, **AppsFlyer**, **Firebase**).
 
 ```csharp
@@ -308,10 +340,21 @@ public class RemoteConfigExample : MonoBehaviour
 > int gem = API.Get<GameRemoteConfig>().GetValue<int>("revive_cost_gem", 50);
 > ```
 
+#### Biết fetch thành công hay không (từ 1.1.0)
+
+`RemoteConfigService.IsFetched` chỉ cho biết lần tải đã **kết thúc** và `GetValue` dùng được, kể cả khi tải lỗi. Để chạy nhánh dự phòng:
+
+```csharp
+if (!RemoteConfigService.LastFetchSucceeded) { /* đang dùng cache hoặc giá trị mặc định */ }
+RemoteConfigService.OnFetchCompleted += success => { };
+
+// true chỉ khi giá trị đến từ máy chủ; key thiếu trên console thì game tự quyết giá trị mặc định.
+if (!RemoteConfigService.TryGetRemoteValue("inter_interval", out int interval)) interval = 45;
+```
+
 ---
 
 ### 4. Phân Tích Dữ Liệu Game (Analytics Service)
-
 Cung cấp cổng phân tích độc lập. Khi cài `com.se7en.firebase`, toàn bộ sự kiện sẽ được đồng bộ trực tiếp lên Google Firebase Analytics Dashboard.
 
 ```csharp
@@ -356,10 +399,16 @@ public class AnalyticsExample : MonoBehaviour
 > API.Get<GameAnalytics>().Log("event_name", parameters);
 > ```
 
+#### Tên event, consent và hàng chờ (từ 1.1.0)
+
+- Tên event, tên tham số và tên user property được tự sửa cho hợp lệ với Firebase (chỉ chữ, số, `_`; bắt đầu bằng chữ; tối đa 40 ký tự), kèm một cảnh báo cho mỗi tên bị sửa. Tắt bằng `AnalyticsService.SanitizeNames = false`.
+- `AnalyticsService.Enabled = false` (người chơi từ chối consent) bỏ mọi lệnh gửi và báo cho provider tắt thu thập ở SDK.
+- Provider chưa sẵn sàng (`IAnalyticsProviderReadiness`) thì event được giữ trong hàng chờ (tối đa `MaxPendingCalls`) và gửi lại đúng thứ tự.
+- `AnalyticsService.RemoveProvider("Adjust")` gỡ một provider.
+
 ---
 
 ### 5. Lưu Trữ Dữ Liệu An Toàn Chống Hack (`SecurePlayerPrefs`)
-
 Thay thế cho `PlayerPrefs` thông thường để bảo vệ các chỉ số nhạy cảm (Tiền, Vàng, Level, Thời gian) khỏi các ứng dụng can thiệp bộ nhớ hoặc chỉnh sửa file Save trên Android/iOS:
 - Mã hóa dữ liệu bằng thuật toán mã hóa khóa động.
 - Kiểm tra tính toàn vẹn (Integrity Check MD5 Tamper-Proof). Nếu dữ liệu bị chỉnh sửa từ bên ngoài, hệ thống sẽ phát hiện và tự động trả về giá trị mặc định.
@@ -441,6 +490,55 @@ public class GameSplashUI : MonoBehaviour
     }
 }
 ```
+
+---
+
+## 🔎 Chế Độ Chẩn Đoán Cho Người Test (`se7en_debug`)
+
+Bật bằng tham số lúc mở app, **không cần build lại và chạy được trên bản release** (log thường của package bị loại khỏi bản release; log chẩn đoán thì không). Có từ bản 1.1.0.
+
+```powershell
+# Cách 1: truyền tham số khi mở app (phải tắt app trước để nó nhận tham số mới)
+adb shell am force-stop com.company.game
+adb shell am start -n com.company.game/com.unity3d.player.UnityPlayerGameActivity -e se7en_debug 1
+
+# Cách 2: đặt system property, rồi mở app bằng tay như bình thường (giữ tới khi khởi động lại máy)
+adb shell setprop debug.se7en_debug 1
+
+# Đọc log (macOS / Linux: thay findstr bằng grep)
+adb logcat -s Unity | findstr SE7EN-DIAG
+```
+
+Activity của game Unity 6 là `com.unity3d.player.UnityPlayerGameActivity`; game dùng Activity kiểu cũ thì là `com.unity3d.player.UnityPlayerActivity`. Tắt cách 2 bằng `adb shell setprop debug.se7en_debug 0`.
+
+Khi bật, mỗi dòng log bắt đầu bằng `[SE7EN-DIAG]`:
+
+| Mục | Nội dung |
+|---|---|
+| `App` | Package name, version, bản Unity, development hay release, máy, hệ điều hành |
+| `Packages` | Phiên bản từng package SE7EN có trong bản build |
+| `Ads` | Provider quảng cáo, trạng thái từng loại, số lượt đã hiện, thời gian chờ, giới hạn rewarded trong ngày; mỗi lượt gọi hiển thị kèm kết quả hoặc lý do không hiện |
+| `AppLovin MAX` | Package đang điều khiển MAX thật hay giả lập và vì sao, SDK key (che bớt), từng ad unit ID, phiên bản MAX, quốc gia, test mode, từng mạng mediation kèm phiên bản adapter và SDK; mỗi lượt tải xong / tải lỗi |
+| `Adjust` | SDK có chạy không, App Token (che bớt), môi trường, bảng event token, phiên bản SDK, adid, Google Advertising ID, attribution; mỗi lượt gửi doanh thu / event |
+| `Firebase`, `Firebase RemoteConfig` | Module Firebase nào có trong bản build, phiên bản SDK, project ID, app ID, analytics instance ID; kết quả fetch và từng key kèm nguồn giá trị (máy chủ hay mặc định) |
+| `Event` | Từng event analytics kèm tham số và các provider nhận nó; tên bị sửa cho hợp lệ; event bị bỏ vì consent |
+| `Revenue`, `TrackEvent` | Từng lượt báo doanh thu quảng cáo với đủ các trường, và các provider nhận nó |
+
+Tham số khác: `-e se7en_max_debugger 1` tự mở Mediation Debugger của MAX sau khi khởi tạo xong.
+
+Có sẵn script làm cả ba bước (tắt app, mở lại với tham số, lọc log) trong package: `Tools~/se7en-diag.ps1`.
+
+```powershell
+.\se7en-diag.ps1 com.company.game                      # bật chẩn đoán và theo dõi log
+.\se7en-diag.ps1 com.company.game -MaxDebugger         # kèm mở Mediation Debugger
+.\se7en-diag.ps1 com.company.game -OutFile diag.txt    # ghi thêm ra file
+```
+
+Bằng code: `DiagnosticsMode.SetEnabled(true)` (vd. từ menu debug của game) và `DiagnosticsMode.PrintReport()` để in lại toàn bộ báo cáo. Game đọc tham số riêng của mình bằng `DiagnosticsMode.GetLaunchArg("ten_tham_so")`. Trong Editor và bản desktop: thêm tham số dòng lệnh `-se7en_debug`.
+
+Xem event trên Firebase DebugView thì bật thêm chế độ debug của Firebase (không liên quan tới package): `adb shell setprop debug.firebase.analytics.app com.company.game`.
+
+SDK key và App Token chỉ được in dạng che bớt (vài ký tự đầu, cuối và độ dài). Lưu ý ai có adb trên máy cũng bật được chế độ này, nên đừng đưa thông tin bí mật vào các mục tự đăng ký bằng `RegisterSection`.
 
 ---
 

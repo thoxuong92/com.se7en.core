@@ -14,9 +14,18 @@ namespace Unity.Core.Services.Ads
         public bool IsRemoveAds = false;
         public bool EnforceCooldowns = true;
 
+        /// <summary>
+        /// AdsService tự gửi event show_*_ads / show_*_ads_success / show_*_ads_click qua AnalyticsService
+        /// (tên event ở <see cref="AdEventNames"/>). Tắt khi game đã tự gửi các event này.
+        /// </summary>
+        public bool LogAdEvents = true;
+
         [Header("Banner")]
         public bool IsBannerEnabled = true;
         public int MaxClickBanner = 5;
+
+        [Header("MREC")]
+        public bool IsMrecEnabled = true;
 
         [Header("Interstitial")]
         public bool IsInterstitialEnabled = true;
@@ -26,6 +35,11 @@ namespace Unity.Core.Services.Ads
 
         [Header("Rewarded Video")]
         public bool IsRewardedEnabled = true;
+
+        /// <summary>
+        /// Số lượt rewarded được nhận thưởng tối đa mỗi ngày (theo ngày trên thiết bị, lưu qua PlayerPrefs nên tắt
+        /// app mở lại vẫn tính tiếp). 0 hoặc âm: không giới hạn.
+        /// </summary>
         public int MaxRewardedPerDay = 50;
 
         [Header("App Open Ad")]
