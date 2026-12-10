@@ -526,6 +526,32 @@ Khi bật, mỗi dòng log bắt đầu bằng `[SE7EN-DIAG]`:
 
 Tham số khác: `-e se7en_max_debugger 1` tự mở Mediation Debugger của MAX sau khi khởi tạo xong.
 
+#### Gửi lệnh cho game bằng adb (từ 1.2.0)
+
+Khi chế độ chẩn đoán bật, game đọc system property `debug.se7en_cmd` mỗi nửa giây và chạy lệnh mỗi khi giá trị đổi. Số đầu là mã lệnh, mỗi lần gửi dùng một mã mới (gửi lại đúng giá trị cũ thì game bỏ qua). Lệnh còn lại trong property từ lần mở app trước không được chạy lại.
+
+```powershell
+adb shell setprop debug.se7en_cmd "'1 ads'"             # trạng thái từng loại quảng cáo
+adb shell setprop debug.se7en_cmd "'2 show inter'"      # hiện interstitial (bỏ qua thời gian chờ)
+adb shell setprop debug.se7en_cmd "'3 show rewarded'"
+adb shell setprop debug.se7en_cmd "'4 help'"            # danh sách lệnh
+adb logcat -s Unity | findstr "Cmd"
+```
+
+Dấu nháy đơn bên trong để `adb shell` giữ nguyên dấu cách. Mỗi lệnh in `Cmd | #<mã> received = ...`, các dòng kết quả `Cmd | #<mã> <khoá> = <giá trị>`, rồi `Cmd | #<mã> done`. Lúc bắt đầu nhận lệnh, game in `Cmd | #0 ready = ...`.
+
+| Lệnh | Kết quả |
+|---|---|
+| `ads` | `provider`, `initialized`, rồi mỗi loại `banner`, `interstitial`, `rewarded`, `app_open`, `mrec` = `<Disabled\|Loading\|Ready\|Showing> \| <ok hoặc lý do chưa hiện được>` |
+| `show <inter\|rewarded\|aoa\|banner\|mrec> [placement]` | `result = displayed`, `failed: <lý do>`, rồi `closed` (rewarded: `closed \| reward = True`). Kết quả của quảng cáo toàn màn hình tới sau `done`. Bỏ qua thời gian chờ nhưng vẫn theo cài đặt (tắt, bỏ quảng cáo, giới hạn trong ngày). Placement mặc định `se7en_test` |
+| `hide <banner\|mrec>` | `result = hidden` |
+| `report` | In lại toàn bộ báo cáo |
+| `help` | Mỗi lệnh một dòng kèm mô tả |
+
+Quảng cáo hiện bằng lệnh vẫn đi qua `AdsService` như trong game: gửi event `show_*_ads` với placement `se7en_test` và báo doanh thu thật nếu máy không ở test mode.
+
+Package khác hoặc game thêm lệnh riêng bằng `DiagnosticsMode.RegisterCommand(tên, mô tả, c => c.Reply("khoá", giá_trị))`; chạy lệnh từ code (vd. Editor) bằng `DiagnosticsMode.RunCommand("show inter")`.
+
 Có sẵn script làm cả ba bước (tắt app, mở lại với tham số, lọc log) trong package: `Tools~/se7en-diag.ps1`.
 
 ```powershell

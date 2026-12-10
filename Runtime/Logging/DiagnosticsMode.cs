@@ -52,7 +52,7 @@ namespace Unity.Core.Logging
     /// Log thường của package (AppLogger) bị loại khỏi bản release; log chẩn đoán thì không, nên đây là cách duy
     /// nhất để xem package làm gì trên một bản release.
     /// </summary>
-    public static class DiagnosticsMode
+    public static partial class DiagnosticsMode
     {
         /// <summary>Tiền tố của mọi dòng log chẩn đoán.</summary>
         public const string Tag = "[SE7EN-DIAG]";
@@ -86,6 +86,7 @@ namespace Unity.Core.Logging
             ArgCache.Clear();
             SectionOrder.Clear();
             Sections.Clear();
+            ResetCommands();
         }
 
         // Sau khi scene đầu tiên nạp xong, mọi package đã đăng ký: in mục Ads (provider nào đang chạy, cài đặt nào).
@@ -93,6 +94,7 @@ namespace Unity.Core.Logging
         private static void AfterBoot()
         {
             PrintSection("Ads");
+            if (Enabled) StartCommandPoller();
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -100,6 +102,7 @@ namespace Unity.Core.Logging
         {
             RegisterSection("App", FillAppSection);
             RegisterSection("Packages", FillPackagesSection);
+            RegisterBuiltInCommands();
             if (!Enabled) return;
 
             Write(Tag + " ===== Chế độ chẩn đoán SE7EN đang bật (tham số " + EnableKey + "). Lọc log theo \"SE7EN-DIAG\". =====");
@@ -130,7 +133,11 @@ namespace Unity.Core.Logging
                 PlayerPrefs.Save();
             }
 
-            if (enabled && !wasEnabled) PrintReport();
+            if (enabled && !wasEnabled)
+            {
+                PrintReport();
+                StartCommandPoller();
+            }
         }
 
         /// <summary>

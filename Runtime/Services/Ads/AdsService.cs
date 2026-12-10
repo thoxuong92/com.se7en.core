@@ -114,6 +114,91 @@ namespace Unity.Core.Services.Ads
                     .Add("rewarded", GetAdState(AdType.Rewarded) + $" | hôm nay {RewardedCountToday}/{(Settings.MaxRewardedPerDay > 0 ? Settings.MaxRewardedPerDay.ToString() : "không giới hạn")} | phiên này {SessionRewardedCount}")
                     .Add("app_open", GetAdState(AdType.AppOpen) + $" | đã hiện {SessionAppOpenCount} | chờ {GetAppOpenCooldownRemaining():0}s | interval={Settings.AppOpenInterval}");
             });
+
+            DiagnosticsMode.RegisterCommand("ads", "Trạng thái từng loại quảng cáo: <loại> = <Disabled|Loading|Ready|Showing> | <lý do chưa hiện được>", c =>
+            {
+                c.Reply("provider", _activeProvider == null ? "(không có)" : _activeProvider.GetType().Name);
+                c.Reply("initialized", IsInitialized);
+                foreach (AdType type in DiagnosticsAdTypes)
+                {
+                    var block = GetBlockReason(type);
+                    c.Reply(DiagnosticsAdName(type), GetAdState(type) + " | " + (block == AdShowFailReason.None ? "ok" : block.ToString()));
+                }
+            });
+
+            DiagnosticsMode.RegisterCommand("show", "show <inter|rewarded|aoa|banner|mrec> [placement]: hiện quảng cáo (bỏ qua thời gian chờ). Kết quả: result = displayed / failed: <lý do> / closed", c =>
+            {
+                if (!TryParseAdType(c.Arg(0), out var type))
+                {
+                    c.Reply("error", "loại quảng cáo: inter, rewarded, aoa, banner, mrec");
+                    return;
+                }
+
+                string placement = c.Arg(1, "se7en_test");
+                if (type == AdType.Banner)
+                {
+                    ShowBanner(placement);
+                    c.Reply("result", IsBannerShowing ? "displayed" : "failed: " + GetBlockReason(type));
+                }
+                else if (type == AdType.Mrec)
+                {
+                    c.Reply("result", ShowMrec(placement) ? "displayed" : "failed: " + GetBlockReason(type));
+                }
+                else
+                {
+                    bool failed = false;
+                    ShowFullscreen(type, placement, true,
+                        earned => { if (!failed) c.Reply("result", type == AdType.Rewarded ? "closed | reward = " + earned : "closed"); },
+                        reason => { failed = true; c.Reply("result", "failed: " + reason); },
+                        () => c.Reply("result", "displayed"));
+                }
+            });
+
+            DiagnosticsMode.RegisterCommand("hide", "hide <banner|mrec>", c =>
+            {
+                if (!TryParseAdType(c.Arg(0), out var type) || (type != AdType.Banner && type != AdType.Mrec))
+                {
+                    c.Reply("error", "loại quảng cáo: banner, mrec");
+                    return;
+                }
+
+                if (type == AdType.Banner) HideBanner();
+                else HideMrec();
+                c.Reply("result", "hidden");
+            });
+        }
+
+        private static readonly AdType[] DiagnosticsAdTypes = { AdType.Banner, AdType.Interstitial, AdType.Rewarded, AdType.AppOpen, AdType.Mrec };
+
+        // Trùng tên khoá trong mục "Ads" của báo cáo chẩn đoán.
+        private static string DiagnosticsAdName(AdType type)
+        {
+            switch (type)
+            {
+                case AdType.Interstitial: return "interstitial";
+                case AdType.Rewarded: return "rewarded";
+                case AdType.AppOpen: return "app_open";
+                case AdType.Mrec: return "mrec";
+                default: return "banner";
+            }
+        }
+
+        private static bool TryParseAdType(string text, out AdType type)
+        {
+            switch ((text ?? "").ToLowerInvariant())
+            {
+                case "banner": type = AdType.Banner; return true;
+                case "mrec": type = AdType.Mrec; return true;
+                case "inter":
+                case "interstitial": type = AdType.Interstitial; return true;
+                case "rewarded":
+                case "reward":
+                case "rw": type = AdType.Rewarded; return true;
+                case "aoa":
+                case "appopen":
+                case "app_open": type = AdType.AppOpen; return true;
+                default: type = AdType.Banner; return false;
+            }
         }
 
         /// <summary>

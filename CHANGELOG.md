@@ -2,6 +2,12 @@
 
 All notable changes to this package will be documented in this file.
 
+## [1.2.0] - 2026-12-10
+### Added
+- Diagnostics commands over adb: while diagnostics mode is on, the game reads the system property `debug.se7en_cmd` every half second and runs the command when the value changes (`adb shell setprop debug.se7en_cmd "'7 show inter'"`; the leading number is the command id). Output lines are `[SE7EN-DIAG] Cmd | #<id> <key> = <value>`, framed by `received` and `done`. A value left in the property from an earlier launch is not run again.
+- Built-in commands: `ads` (state and block reason of every ad type), `show <inter|rewarded|aoa|banner|mrec> [placement]` (ignores cooldowns, reports `displayed` / `failed: <reason>` / `closed`), `hide <banner|mrec>`, `report`, `help`.
+- `DiagnosticsMode.RegisterCommand(name, help, handler)` and `DiagnosticsMode.RunCommand(line)` for packages and games to add and run their own commands.
+
 ## [1.1.0] - 2026-12-01
 Existing game code and existing providers compile and run unchanged. The new API is added beside the old one: providers opt in through new interfaces (`IAdsServiceExtended`, `IRemoteConfigFetchStatus`, `IAnalyticsProviderReadiness`, `IAnalyticsCollectionControl`).
 
